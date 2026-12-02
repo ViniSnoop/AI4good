@@ -201,3 +201,21 @@ code/statem
 # The workspace venv. Local to one machine, never versioned.
 .venv/
 .venv
+
+# FiltroSoberano: reproducible heavy model/runtime binaries and raw corpora
+extension/model/*.onnx
+extension/model/*.onnx_data
+extension/model/bpe_vocab.json
+extension/vendor/
+exp/raw_corpora/
+
+# LaTeX build artifacts
+papers/*.aux
+papers/*.bbl
+papers/*.blg
+papers/*.log
+papers/*.out
+papers/*.toc
+papers/*.fls
+papers/*.fdb_latexmk
+
