@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "FiltroSoberano — Detector Local de Manipulação Retórica",
+  "version": "1.0.0",
+  "description": "Detecta pânico moral, ataques pessoais e falsos dilemas 100% localmente no navegador (ONNX WebGPU/WASM), marcando trechos suspeitos sem censura.",
+  "permissions": [
+    "offscreen",
+    "storage",
+    "contextMenus",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "FiltroSoberano",
+    "default_popup": "popup.html"
+  },
+  "commands": {
+    "analyze-selection": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Analisar texto selecionado com o FiltroSoberano"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["content.css"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "cross_origin_opener_policy": {
+    "value": "same-origin"
+  },
+  "cross_origin_embedder_policy": {
+    "value": "require-corp"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "vendor/*",
+        "model/*",
+        "pagina_teste_feed.html"
+      ],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

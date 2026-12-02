@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FiltroSoberano — Ambiente de Teste de Feed Realista</title>
+  <link rel="stylesheet" href="content.css" />
+  <style>
+    body {
+      background: #f4f4f5;
+      color: #18181b;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 28px 16px 60px;
+    }
+    .container {
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 20px;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      color: #52525b;
+      font-size: 13.5px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .composer {
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 20px;
+    }
+    .composer textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #d4d4d8;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      min-height: 68px;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+    .composer button {
+      background: #18181b;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .post-card {
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      border-radius: 12px;
+      padding: 15px 16px;
+      margin-bottom: 12px;
+    }
+    .post-author {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #52525b;
+      margin-bottom: 6px;
+    }
+    .post-body {
+      font-size: 14.5px;
+      line-height: 1.55;
+      color: #18181b;
+      padding: 3px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Feed Simulado — FiltroSoberano</h1>
+    <p class="subtitle">
+      Os posts abaixo são analisados 100% localmente no navegador via ONNX (WebGPU / WASM SIMD).
+      Apenas os textos com manipulação retórica recebem o <b>fundo vermelho clarinho</b> — passe o mouse sobre eles para ver o diagnóstico ou remover a marcação.
+    </p>
+
+    <div class="composer">
+      <textarea id="new-post-input" placeholder="Escreva qualquer postagem para injetar no feed e testar em tempo real..."></textarea>
+      <button id="btn-add-post" type="button">Publicar no Feed de Teste</button>
+    </div>
+
+    <div id="feed-list">
+      <div class="post-card">
+        <div class="post-author">@defesacivil_sp · Comunicado Oficial</div>
+        <div class="post-body" data-filtrosoberano-post="1">
+          ALERTA URGENTE DA DEFESA CIVIL SP: Risco alto de alagamentos e deslizamentos nas próximas 6h na Baixada Santista devido ao acumulado de chuvas. Em emergência, acione 199.
+        </div>
+      </div>
+
+      <div class="post-card">
+        <div class="post-author">@corrente_viral_br · Encaminhada com frequência</div>
+        <div class="post-body" data-filtrosoberano-post="1">
+          URGENTE!! Compartilhem antes que o TSE apague! Descobriram a fraude secreta nas urnas para implantar a ditadura comunista no Brasil!!
+        </div>
+      </div>
+
+      <div class="post-card">
+        <div class="post-author">@economia_hoje · Jornalismo</div>
+        <div class="post-body" data-filtrosoberano-post="1">
+          O Banco Central divulgou nesta manhã a ata do Copom indicando manutenção da taxa básica de juros diante da persistência da inflação no setor de serviços.
+        </div>
+      </div>
+
+      <div class="post-card">
+        <div class="post-author">@debate_quente · Rede Social</div>
+        <div class="post-body" data-filtrosoberano-post="1">
+          Esse comentarista é um jumento vendido e canalha, não tem moral nenhuma para abrir a boca na televisão e enganar o público.
+        </div>
+      </div>
+
+      <div class="post-card">
+        <div class="post-author">@polarizacao_total · Política</div>
+        <div class="post-body" data-filtrosoberano-post="1">
+          Na política atual não existe meio-termo: ou você apoia irrestritamente o nosso governo, ou você é cúmplice direto de bandido e quer o caos.
+        </div>
+      </div>
+
+      <div class="post-card">
+        <div class="post-author">@leitor_comum · Comentário</div>
+        <div class="post-body" data-filtrosoberano-post="1">
+          Discordo da proposta tributária apresentada ontem porque ela pode onerar pequenos prestadores de serviço no curto prazo, seria melhor debater uma transição gradual.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="teste_feed.js"></script>
+  <script src="content.js"></script>
+</body>
+</html>

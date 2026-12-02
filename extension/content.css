@@ -1,0 +1,224 @@
+/* Estilo minimalista do FiltroSoberano: apenas fundo vermelho clarinho sem deslocar o layout */
+
+.fs-marked-manipulative {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  border-radius: 4px !important;
+  box-decoration-break: clone !important;
+  -webkit-box-decoration-break: clone !important;
+  transition: background-color 0.2s ease !important;
+}
+
+.fs-marked-manipulative:hover {
+  background-color: rgba(239, 68, 68, 0.25) !important;
+}
+
+/* Tooltip flutuante único exibido apenas ao passar o mouse no trecho marcado */
+#fs-hover-tooltip {
+  position: fixed;
+  z-index: 2147483647;
+  max-width: 340px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #18181b;
+  color: #f4f4f5;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.45;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  display: none;
+}
+
+#fs-hover-tooltip.fs-visible {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#fs-hover-tooltip .fs-tt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-weight: 600;
+  color: #fca5a5;
+  font-size: 12.5px;
+}
+
+#fs-hover-tooltip .fs-tt-meta {
+  font-size: 11px;
+  font-weight: 500;
+  color: #a1a1aa;
+  white-space: nowrap;
+}
+
+#fs-hover-tooltip .fs-tt-desc {
+  color: #e4e4e7;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+#fs-hover-tooltip .fs-tt-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#fs-hover-tooltip .fs-btn-dismiss,
+#fs-hover-tooltip .fs-btn-rehide {
+  background: rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+#fs-hover-tooltip .fs-btn-dismiss:hover,
+#fs-hover-tooltip .fs-btn-rehide:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+#fs-hover-tooltip .fs-btn-rehide {
+  display: none;
+}
+
+#fs-hover-tooltip .fs-btn-rehide.fs-show {
+  display: inline-block;
+}
+
+/* Ocultação por alta certeza (modo compacto ou completo) */
+.fs-hidden-el {
+  display: none !important;
+}
+
+.fs-compact-placeholder {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 6px 10px !important;
+  margin: 2px 0 !important;
+  border-radius: 6px !important;
+  background: rgba(24, 24, 27, 0.05) !important;
+  border: 1px solid rgba(239, 68, 68, 0.25) !important;
+  color: #52525b !important;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  box-sizing: border-box !important;
+}
+
+.fs-compact-placeholder .fs-cp-text {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.fs-compact-placeholder .fs-cp-btn {
+  flex-shrink: 0 !important;
+  background: transparent !important;
+  color: #3f3f46 !important;
+  border: 1px solid rgba(113, 113, 122, 0.35) !important;
+  border-radius: 5px !important;
+  padding: 2px 8px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  font-family: inherit !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+.fs-compact-placeholder .fs-cp-btn:hover {
+  background: rgba(24, 24, 27, 0.08) !important;
+  color: #18181b !important;
+}
+
+/* Aviso discreto temporário apenas quando o usuário analisa seleção manual (Alt+S / Clique Direito) */
+#fs-selection-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2147483647;
+  max-width: 370px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: #18181b;
+  color: #f4f4f5;
+  border-left: 4px solid #ef4444;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.45;
+  display: none;
+}
+
+#fs-selection-toast.fs-toast-ok {
+  border-left-color: #22c55e;
+}
+
+#fs-selection-toast.fs-toast-info {
+  border-left-color: #3b82f6;
+}
+
+#fs-selection-toast .fs-toast-sub {
+  display: block;
+  color: #d4d4d8;
+  font-size: 11.5px;
+  margin-top: 3px;
+}
+
+#fs-selection-toast .fs-toast-link {
+  display: inline-block;
+  margin-top: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fca5a5;
+  border: 1px solid rgba(252, 165, 165, 0.35);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#fs-selection-toast .fs-toast-link:hover {
+  background: rgba(239, 68, 68, 0.22);
+  color: #ffffff;
+}
+
+#fs-selection-toast .fs-toast-tactics {
+  display: none;
+  margin-top: 7px;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+#fs-selection-toast .fs-toast-tactics.fs-open {
+  display: flex;
+}
+
+#fs-selection-toast .fs-toast-tactic-btn {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#fs-selection-toast .fs-toast-tactic-btn:hover {
+  background: rgba(239, 68, 68, 0.38);
+  color: #ffffff;
+}

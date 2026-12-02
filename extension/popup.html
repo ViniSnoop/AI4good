@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>FiltroSoberano</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 348px;
+      padding: 14px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #fafafa;
+      color: #18181b;
+      font-size: 13px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .status-pill.ready {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status-pill.error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 0;
+    }
+    .row + .row {
+      border-top: 1px solid #f4f4f5;
+      margin-top: 4px;
+      padding-top: 8px;
+    }
+    .label-sub {
+      display: block;
+      font-size: 11px;
+      color: #71717a;
+      margin-top: 1px;
+    }
+    .hide-config {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e4e4e7;
+      display: none;
+    }
+    .hide-config.open {
+      display: block;
+    }
+    .slider-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #3f3f46;
+      margin-bottom: 4px;
+    }
+    .slider-val {
+      font-weight: 700;
+      color: #dc2626;
+      font-size: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #18181b;
+      cursor: pointer;
+    }
+    .mode-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .mode-option {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 8px;
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #fafafa;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .mode-option:has(input:checked) {
+      border-color: #18181b;
+      background: #f4f4f5;
+    }
+    .mode-option-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #18181b;
+    }
+    .mode-option-desc {
+      font-size: 10px;
+      color: #71717a;
+      line-height: 1.3;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .metric-box {
+      background: #f4f4f5;
+      border-radius: 6px;
+      padding: 7px 4px;
+    }
+    .metric-val {
+      font-weight: 700;
+      font-size: 14px;
+      color: #18181b;
+    }
+    .metric-lbl {
+      font-size: 10.5px;
+      color: #71717a;
+      margin-top: 2px;
+    }
+    /* Cartão de contribuições locais (doação voluntária de dados) */
+    #feedback-card {
+      display: none;
+    }
+    #feedback-card.visible {
+      display: block;
+    }
+    #feedback-card.invite {
+      border-color: #93c5fd;
+      background: #eff6ff;
+    }
+    .fb-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .fb-title {
+      font-weight: 700;
+      font-size: 12px;
+      color: #18181b;
+    }
+    .fb-count-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e4e4e7;
+      color: #27272a;
+    }
+    #feedback-card.invite .fb-count-pill {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .fb-desc {
+      font-size: 11px;
+      color: #52525b;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+    .fb-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .fb-btn {
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid #d4d4d8;
+      background: #ffffff;
+      color: #27272a;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .fb-btn:hover { background: #f4f4f5; }
+    .fb-btn.primary {
+      background: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
+    }
+    .fb-btn.primary:hover { background: #27272a; }
+    .fb-btn.danger {
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+    .fb-btn.danger:hover { background: #fef2f2; }
+    .fb-list {
+      display: none;
+      margin-top: 8px;
+      max-height: 145px;
+      overflow-y: auto;
+      border-top: 1px solid #e4e4e7;
+      padding-top: 6px;
+    }
+    .fb-list.open {
+      display: block;
+    }
+    .fb-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 6px;
+      border-radius: 5px;
+      background: #ffffff;
+      border: 1px solid #e4e4e7;
+      margin-bottom: 5px;
+      font-size: 11px;
+    }
+    .fb-item-meta {
+      font-weight: 600;
+      font-size: 10.5px;
+      color: #3f3f46;
+      margin-bottom: 2px;
+    }
+    .fb-item-text {
+      color: #52525b;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .fb-item-del {
+      background: transparent;
+      border: none;
+      color: #a1a1aa;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+    }
+    .fb-item-del:hover { color: #dc2626; }
+    textarea {
+      width: 100%;
+      height: 54px;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      resize: none;
+      margin-bottom: 7px;
+    }
+    .btn {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: none;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      background: #18181b;
+      color: #ffffff;
+    }
+    .btn:hover { background: #27272a; }
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .btn-sec {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #d4d4d8;
+      background: #ffffff;
+      color: #27272a;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-sec:hover { background: #f4f4f5; }
+    #quick-result {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      display: none;
+    }
+    #quick-result.loading {
+      display: block;
+      background: #f4f4f5;
+      color: #52525b;
+      border-left: 3px solid #71717a;
+    }
+    #quick-result.flagged {
+      display: block;
+      background: rgba(239, 68, 68, 0.14);
+      border-left: 3px solid #dc2626;
+    }
+    #quick-result.clean {
+      display: block;
+      background: #dcfce7;
+      border-left: 3px solid #16a34a;
+    }
+    .prob-bars {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+      font-size: 10.5px;
+      color: #3f3f46;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 8px;
+    }
+    .footer-hint {
+      font-size: 10.5px;
+      color: #71717a;
+      text-align: center;
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span class="brand">FiltroSoberano</span>
+    <span id="engine-badge" class="status-pill">Carregando...</span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <strong>Extensão ativa</strong>
+        <span class="label-sub">Marca textos suspeitos em vermelho suave</span>
+      </div>
+      <input type="checkbox" id="toggle-enabled" checked />
+    </div>
+    <div class="row">
+      <div>
+        <strong>Varredura automática</strong>
+        <span class="label-sub">Analisa posts visíveis ao rolar o feed</span>
+      </div>
+      <input type="checkbox" id="toggle-autoscan" checked />
+    </div>
+    <div class="row">
+      <div>
+        <strong>Ocultar alta certeza</strong>
+        <span class="label-sub">Oculta textos acima da % definida</span>
+      </div>
+      <input type="checkbox" id="toggle-hide" />
+    </div>
+
+    <div id="hide-config" class="hide-config">
+      <div class="slider-header">
+        <span>Ocultar a partir de:</span>
+        <span id="hide-threshold-label" class="slider-val">90%</span>
+      </div>
+      <input type="range" id="range-hide-threshold" min="70" max="99" step="1" value="90" />
+
+      <div class="mode-group">
+        <label class="mode-option">
+          <span class="mode-option-top">
+            <input type="radio" name="hide-mode" value="compact" checked />
+            Aviso compacto
+          </span>
+          <span class="mode-option-desc">Linha discreta com botão "Mostrar"</span>
+        </label>
+        <label class="mode-option">
+          <span class="mode-option-top">
+            <input type="radio" name="hide-mode" value="complete" />
+            Ocultar tudo
+          </span>
+          <span class="mode-option-desc">Remove da tela sem deixar aviso</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="metrics">
+      <div class="metric-box">
+        <div id="stat-analyzed" class="metric-val">0</div>
+        <div class="metric-lbl">Analisados</div>
+      </div>
+      <div class="metric-box">
+        <div id="stat-flagged" class="metric-val">0</div>
+        <div class="metric-lbl">Marcados</div>
+      </div>
+      <div class="metric-box">
+        <div id="stat-latency" class="metric-val">-- ms</div>
+        <div class="metric-lbl">Latência Média</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="feedback-card" class="card">
+    <div class="fb-header">
+      <span id="fb-title" class="fb-title">Contribuições locais</span>
+      <span id="fb-count-pill" class="fb-count-pill">0</span>
+    </div>
+    <div id="fb-desc" class="fb-desc"></div>
+    <div class="fb-actions">
+      <button type="button" id="btn-fb-export" class="fb-btn primary">Exportar lote JSON</button>
+      <button type="button" id="btn-fb-copy" class="fb-btn">Copiar</button>
+      <button type="button" id="btn-fb-toggle-list" class="fb-btn">Revisar</button>
+      <button type="button" id="btn-fb-postpone" class="fb-btn" style="display:none">Agora não</button>
+      <button type="button" id="btn-fb-clear" class="fb-btn danger">Limpar</button>
+    </div>
+    <div id="fb-list" class="fb-list"></div>
+  </div>
+
+  <div class="card">
+    <textarea id="quick-input" placeholder="Cole uma frase aqui para testar a inferência local..."></textarea>
+    <button id="btn-test" class="btn">Testar Frase Localmente</button>
+    <div id="quick-result"></div>
+  </div>
+
+  <div class="btn-row">
+    <button id="btn-open-feed" class="btn-sec">Abrir Feed de Teste</button>
+    <button id="btn-export" class="btn-sec">Exportar Log JSON</button>
+  </div>
+  <div class="footer-hint">
+    Selecione qualquer texto: <b>Alt+S</b> para analisar ou <b>Clique Direito</b> para sinalizar manipulação
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
