@@ -1,6 +1,7 @@
 const badge = document.getElementById("engine-badge");
 const toggleEnabled = document.getElementById("toggle-enabled");
 const toggleAutoscan = document.getElementById("toggle-autoscan");
+const toggleOcr = document.getElementById("toggle-ocr");
 const toggleHide = document.getElementById("toggle-hide");
 const hideConfig = document.getElementById("hide-config");
 const rangeHideThreshold = document.getElementById("range-hide-threshold");
@@ -158,6 +159,7 @@ async function refreshStatus() {
       settingsInitialized = true;
       toggleEnabled.checked = Boolean(resp.settings?.enabled ?? true);
       toggleAutoscan.checked = Boolean(resp.settings?.autoScan ?? true);
+      toggleOcr.checked = Boolean(resp.settings?.ocrEnabled ?? true);
       toggleHide.checked = Boolean(resp.settings?.hideHighConfidence ?? false);
       rangeHideThreshold.value = String(resp.settings?.hideThreshold ?? 90);
       const mode = resp.settings?.hideMode || "compact";
@@ -195,6 +197,7 @@ async function saveSettings() {
     settings: {
       enabled: toggleEnabled.checked,
       autoScan: toggleAutoscan.checked,
+      ocrEnabled: toggleOcr.checked,
       hideHighConfidence: toggleHide.checked,
       hideThreshold: Number(rangeHideThreshold.value) || 90,
       hideMode: getSelectedHideMode(),
@@ -204,6 +207,7 @@ async function saveSettings() {
 
 toggleEnabled.addEventListener("change", saveSettings);
 toggleAutoscan.addEventListener("change", saveSettings);
+toggleOcr.addEventListener("change", saveSettings);
 toggleHide.addEventListener("change", saveSettings);
 hideModeRadios.forEach((r) => r.addEventListener("change", saveSettings));
 

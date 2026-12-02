@@ -1,15 +1,19 @@
 /**
  * Motor ONNX 100% no navegador (Offscreen Worker) do FiltroSoberano.
- * Tenta aceleração WebGPU primeiro e faz fallback transparente para WASM SIMD multi-thread.
+ * - Classificador ModernBERT FP16: tenta WebGPU primeiro e faz fallback para WASM SIMD multi-thread.
+ * - OCR Híbrido local (PP-OCRv6 det_tiny + rec_small): carregamento sob demanda (lazy) em WASM SIMD.
+ * - Fila de 2 prioridades: textos sempre passam na frente do OCR automático de imagens.
  */
 import * as ort from "./vendor/ort.all.min.mjs";
 import { LayaBPETokenizer } from "./laya_tokenizer.js";
+import { LocalOCREngine } from "./ocr_engine.js";
 
 let engineState = {
   status: "idle", // idle | loading | ready | error
   backend: "nenhum",
   loadTimeMs: 0,
   error: null,
+  ocrStatus: "idle", // idle | loading | ready | error
 };
 
 let session = null;
@@ -17,11 +21,51 @@ let tokenizer = null;
 let cfg = null;
 let initPromise = null;
 
-// Cache em memória das postagens já analisadas na sessão (evita reprocessar ao rolar a página)
-const resultCache = new Map();
+const ocrEngine = new LocalOCREngine(ort);
 
-// Fila sequencial para não disputar memória/threads em máquinas mais fracas
-let inferenceQueue = Promise.resolve();
+// Cache em memória das postagens e imagens já analisadas na sessão
+const resultCache = new Map();
+const imageResultCache = new Map();
+
+// Fila de 2 prioridades: textos (alta) sempre têm prioridade sobre OCR automático de imagens (baixa)
+const highPriorityQueue = [];
+const lowPriorityQueue = [];
+let queueRunning = false;
+
+function scheduleQueueDrain() {
+  if (queueRunning) return;
+  queueRunning = true;
+
+  (async () => {
+    while (highPriorityQueue.length > 0 || lowPriorityQueue.length > 0) {
+      const job = highPriorityQueue.length > 0 ? highPriorityQueue.shift() : lowPriorityQueue.shift();
+      try {
+        const res = await job.run();
+        job.resolve(res);
+      } catch (err) {
+        job.reject(err);
+      }
+    }
+    queueRunning = false;
+  })();
+}
+
+function enqueueJob(priority, runFn) {
+  return new Promise((resolve, reject) => {
+    const item = { run: runFn, resolve, reject };
+    if (priority === "high") {
+      highPriorityQueue.push(item);
+    } else {
+      // Limita fila de OCR automático pendente para não acumular imagens antigas ao rolar rápido
+      if (lowPriorityQueue.length >= 12) {
+        const dropped = lowPriorityQueue.shift();
+        dropped.resolve({ dropped: true, exibir_nudge: false, tatica: "legitimo" });
+      }
+      lowPriorityQueue.push(item);
+    }
+    scheduleQueueDrain();
+  });
+}
 
 async function detectWebGPU() {
   if (typeof navigator === "undefined" || !navigator.gpu) return false;
@@ -39,7 +83,7 @@ async function initEngine() {
 
   initPromise = (async () => {
     const t0 = performance.now();
-    engineState = { status: "loading", backend: "inicializando...", loadTimeMs: 0, error: null };
+    engineState = { ...engineState, status: "loading", backend: "inicializando...", loadTimeMs: 0, error: null };
     const keepAliveTimer = setInterval(() => {
       chrome.runtime.sendMessage({ type: "KEEPALIVE_PING" }).catch(() => {});
     }, 12000);
@@ -91,6 +135,7 @@ async function initEngine() {
       resultCache.clear();
 
       engineState = {
+        ...engineState,
         status: "ready",
         backend: chosenBackend,
         loadTimeMs: Math.round(performance.now() - t0),
@@ -99,6 +144,7 @@ async function initEngine() {
       console.log(`[FiltroSoberano] Motor pronto (${chosenBackend}) em ${engineState.loadTimeMs} ms`);
     } catch (err) {
       engineState = {
+        ...engineState,
         status: "error",
         backend: "erro",
         loadTimeMs: 0,
@@ -199,40 +245,123 @@ async function runSingleInference(rawText) {
   return payload;
 }
 
+async function runImageOcrAndInference(imageUrl) {
+  const key = String(imageUrl || "").trim();
+  if (!key) {
+    return { exibir_nudge: false, tatica: "legitimo", from_ocr: true, ocr_text: "", ocr_fast_rejected: true };
+  }
+
+  const cached = imageResultCache.get(key);
+  if (cached) {
+    return { ...cached, from_cache: true };
+  }
+
+  await initEngine();
+
+  engineState.ocrStatus = ocrEngine.status === "ready" ? "ready" : "loading";
+  let ocr;
+  try {
+    ocr = await ocrEngine.recognizeImageUrl(key);
+    engineState.ocrStatus = ocrEngine.status;
+  } catch (err) {
+    engineState.ocrStatus = ocrEngine.status;
+    throw err;
+  }
+
+  if (ocr.fastRejected || !ocr.text || ocr.text.length < 15) {
+    const emptyPayload = {
+      exibir_nudge: false,
+      tatica: "legitimo",
+      probabilidade_manipulacao: 0.0,
+      confianca_tatica: 1.0,
+      nudge: null,
+      latencia_ms: 0,
+      backend: engineState.backend,
+      from_cache: false,
+      from_ocr: true,
+      ocr_text: ocr.text || "",
+      ocr_ms: ocr.ocrMs,
+      det_ms: ocr.detMs,
+      rec_ms: ocr.recMs,
+      ocr_boxes: ocr.boxesCount,
+      ocr_fast_rejected: Boolean(ocr.fastRejected || !ocr.text || ocr.text.length < 15),
+    };
+    if (imageResultCache.size >= 500) {
+      imageResultCache.delete(imageResultCache.keys().next().value);
+    }
+    imageResultCache.set(key, emptyPayload);
+    return emptyPayload;
+  }
+
+  const cls = await runSingleInference(ocr.text);
+  const fullPayload = {
+    ...cls,
+    from_ocr: true,
+    ocr_text: ocr.text,
+    ocr_ms: ocr.ocrMs,
+    det_ms: ocr.detMs,
+    rec_ms: ocr.recMs,
+    ocr_boxes: ocr.boxesCount,
+    ocr_fast_rejected: false,
+  };
+
+  if (imageResultCache.size >= 500) {
+    imageResultCache.delete(imageResultCache.keys().next().value);
+  }
+  imageResultCache.set(key, fullPayload);
+  return fullPayload;
+}
+
 function enqueueInference(text) {
-  const next = inferenceQueue.then(async () => {
+  return enqueueJob("high", async () => {
     await initEngine();
     return runSingleInference(text);
   });
-  // Impede que um erro trave a fila subsequente
-  inferenceQueue = next.catch(() => {});
-  return next;
+}
+
+function enqueueImageInference(imageUrl, priority = "low") {
+  return enqueueJob(priority === "high" ? "high" : "low", async () => {
+    return runImageOcrAndInference(imageUrl);
+  });
 }
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || msg.target !== "offscreen") return false;
 
   if (msg.type === "OFFSCREEN_STATUS") {
-    sendResponse({ ok: true, state: engineState });
+    sendResponse({ ok: true, state: { ...engineState, ocrStatus: ocrEngine.status } });
     return false;
   }
 
   if (msg.type === "OFFSCREEN_WARMUP") {
     initEngine()
-      .then(() => sendResponse({ ok: true, state: engineState }))
-      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err), state: engineState }));
+      .then(() => sendResponse({ ok: true, state: { ...engineState, ocrStatus: ocrEngine.status } }))
+      .catch((err) =>
+        sendResponse({ ok: false, error: String(err?.message || err), state: { ...engineState, ocrStatus: ocrEngine.status } })
+      );
     return true;
   }
 
   if (msg.type === "OFFSCREEN_ANALYZE") {
     enqueueInference(msg.text)
-      .then((result) => sendResponse({ ok: true, result, state: engineState }))
-      .catch((err) => sendResponse({ ok: false, error: String(err?.message || err), state: engineState }));
+      .then((result) => sendResponse({ ok: true, result, state: { ...engineState, ocrStatus: ocrEngine.status } }))
+      .catch((err) =>
+        sendResponse({ ok: false, error: String(err?.message || err), state: { ...engineState, ocrStatus: ocrEngine.status } })
+      );
+    return true;
+  }
+
+  if (msg.type === "OFFSCREEN_ANALYZE_IMAGE") {
+    enqueueImageInference(msg.imageUrl, msg.priority || "low")
+      .then((result) => sendResponse({ ok: true, result, state: { ...engineState, ocrStatus: ocrEngine.status } }))
+      .catch((err) =>
+        sendResponse({ ok: false, error: String(err?.message || err), state: { ...engineState, ocrStatus: ocrEngine.status } })
+      );
     return true;
   }
 
   return false;
 });
 
-// Pré-carrega automaticamente assim que o documento offscreen nasce
+// Pré-carrega automaticamente apenas o classificador de texto (OCR é carregado sob demanda)
 initEngine().catch((e) => console.error("[FiltroSoberano] Falha ao iniciar motor:", e));

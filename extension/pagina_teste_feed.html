@@ -75,14 +75,23 @@
       color: #18181b;
       padding: 3px 0;
     }
+    .post-img {
+      display: block;
+      width: 100%;
+      max-width: 560px;
+      height: auto;
+      border-radius: 8px;
+      margin-top: 6px;
+      border: 1px solid #e4e4e7;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>Feed Simulado — FiltroSoberano</h1>
     <p class="subtitle">
-      Os posts abaixo são analisados 100% localmente no navegador via ONNX (WebGPU / WASM SIMD).
-      Apenas os textos com manipulação retórica recebem o <b>fundo vermelho clarinho</b> — passe o mouse sobre eles para ver o diagnóstico ou remover a marcação.
+      Os posts e imagens abaixo são analisados 100% localmente no navegador via ONNX (ModernBERT + OCR PP-OCRv6).
+      Textos suspeitos recebem <b>fundo vermelho clarinho</b> e imagens com texto manipulativo recebem <b>contorno suave</b> — passe o mouse para ver o diagnóstico ou remover a marcação.
     </p>
 
     <div class="composer">
@@ -106,10 +115,25 @@
       </div>
 
       <div class="post-card">
+        <div class="post-author">@print_whatsapp_teste · Imagem (Print com OCR)</div>
+        <img id="ocr-demo-whatsapp" class="post-img" data-filtrosoberano-img="1" alt="" />
+      </div>
+
+      <div class="post-card">
         <div class="post-author">@economia_hoje · Jornalismo</div>
         <div class="post-body" data-filtrosoberano-post="1">
           O Banco Central divulgou nesta manhã a ata do Copom indicando manutenção da taxa básica de juros diante da persistência da inflação no setor de serviços.
         </div>
+      </div>
+
+      <div class="post-card">
+        <div class="post-author">@card_instagram_teste · Imagem (Card com OCR)</div>
+        <img id="ocr-demo-instagram" class="post-img" data-filtrosoberano-img="1" alt="" />
+      </div>
+
+      <div class="post-card">
+        <div class="post-author">@paisagem_controle · Imagem sem texto (Fast-Reject)</div>
+        <img id="ocr-demo-notext" class="post-img" data-filtrosoberano-img="1" alt="" />
       </div>
 
       <div class="post-card">

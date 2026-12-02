@@ -6,6 +6,7 @@
 const DEFAULT_SETTINGS = {
   enabled: true,
   autoScan: true,
+  ocrEnabled: true,
   hideHighConfidence: false,
   hideThreshold: 90,
   hideMode: "compact", // "compact" (aviso compacto) | "complete" (sem placeholder)
@@ -16,8 +17,12 @@ const DEFAULT_STATS = {
   totalFlagged: 0,
   totalDismissed: 0,
   totalManualFlagged: 0,
+  totalImagesAnalyzed: 0,
+  totalImagesFlagged: 0,
   latencySamples: [],
   avgLatencyMs: 0,
+  ocrLatencySamples: [],
+  avgOcrLatencyMs: 0,
   lastBackend: "aguardando",
   feedbackLog: [],
   feedbackPromptDismissedAt: 0,
@@ -76,6 +81,11 @@ function setupContextMenu() {
       contexts: ["selection"],
     });
     chrome.contextMenus.create({
+      id: "filtrosoberano-analyze-image",
+      title: "Analisar texto da imagem com OCR (FiltroSoberano)",
+      contexts: ["image"],
+    });
+    chrome.contextMenus.create({
       id: "filtrosoberano-flag-parent",
       title: "Sinalizar como manipulação (FiltroSoberano)",
       contexts: ["selection"],
@@ -114,7 +124,15 @@ chrome.runtime.onStartup.addListener(async () => {
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (!info.selectionText || !tab?.id) return;
+  if (!tab?.id) return;
+  if (info.menuItemId === "filtrosoberano-analyze-image" && info.srcUrl) {
+    chrome.tabs.sendMessage(tab.id, {
+      type: "ANALYZE_IMAGE_URL",
+      imageUrl: info.srcUrl,
+    }).catch(() => {});
+    return;
+  }
+  if (!info.selectionText) return;
   if (info.menuItemId === "filtrosoberano-analyze-selection") {
     chrome.tabs.sendMessage(tab.id, {
       type: "ANALYZE_SELECTED_TEXT",
@@ -157,6 +175,31 @@ async function recordStats(result) {
   });
 }
 
+async function recordImageStats(result) {
+  if (!result || result.from_cache || result.dropped) return;
+  const { stats = DEFAULT_STATS } = await chrome.storage.local.get("stats");
+  const ocrSamples =
+    typeof result.ocr_ms === "number"
+      ? [...(stats.ocrLatencySamples || []), result.ocr_ms].slice(-100)
+      : stats.ocrLatencySamples || [];
+  const avgOcr = ocrSamples.length
+    ? ocrSamples.reduce((a, b) => a + b, 0) / ocrSamples.length
+    : stats.avgOcrLatencyMs || 0;
+
+  await chrome.storage.local.set({
+    stats: {
+      ...stats,
+      totalAnalyzed: (stats.totalAnalyzed || 0) + (result.ocr_fast_rejected ? 0 : 1),
+      totalFlagged: (stats.totalFlagged || 0) + (result.exibir_nudge ? 1 : 0),
+      totalImagesAnalyzed: (stats.totalImagesAnalyzed || 0) + 1,
+      totalImagesFlagged: (stats.totalImagesFlagged || 0) + (result.exibir_nudge ? 1 : 0),
+      ocrLatencySamples: ocrSamples,
+      avgOcrLatencyMs: Number(avgOcr.toFixed(1)),
+      lastBackend: result.backend || stats.lastBackend,
+    },
+  });
+}
+
 async function sendToOffscreen(payload) {
   await ensureOffscreenDocument();
   let lastErr = null;
@@ -189,6 +232,25 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         });
         if (resp?.ok && resp.result) {
           recordStats(resp.result).catch(() => {});
+        }
+        sendResponse(resp);
+      } catch (err) {
+        sendResponse({ ok: false, error: String(err?.message || err) });
+      }
+    })();
+    return true;
+  }
+
+  if (msg.type === "ANALYZE_IMAGE") {
+    (async () => {
+      try {
+        const resp = await sendToOffscreen({
+          type: "OFFSCREEN_ANALYZE_IMAGE",
+          imageUrl: msg.imageUrl,
+          priority: msg.priority || "low",
+        });
+        if (resp?.ok && resp.result) {
+          recordImageStats(resp.result).catch(() => {});
         }
         sendResponse(resp);
       } catch (err) {

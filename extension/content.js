@@ -1,9 +1,10 @@
 /**
  * Content Script Minimalista do FiltroSoberano.
- * - Varredura inteligente apenas dos posts visíveis na tela (IntersectionObserver)
+ * - Varredura inteligente apenas dos posts e imagens visíveis na tela (IntersectionObserver)
  * - Suporte a X/Twitter, Bluesky, Reddit, WhatsApp Web, Telegram, YouTube, portais BR e página de teste
- * - Marca com fundo vermelho clarinho e exibe detalhes sutis ao passar o mouse
+ * - Marca textos com fundo vermelho clarinho e imagens manipulativas com contorno suave, exibindo detalhes no hover
  * - Ocultação configurável acima de um limiar de certeza da IA (aviso compacto ou ocultação completa)
+ * - OCR local sob demanda (clique direito na imagem) ou automático de baixa prioridade (nunca atrasa textos)
  * - Análise sob demanda (Alt+S / Clique Direito) e sinalização manual de falsos negativos
  */
 
@@ -14,6 +15,7 @@
   let settings = {
     enabled: true,
     autoScan: true,
+    ocrEnabled: true,
     hideHighConfidence: false,
     hideThreshold: 90,
     hideMode: "compact", // "compact" | "complete"
@@ -66,6 +68,17 @@
     'blockquote',                                   // Citações destacadas
   ].join(", ");
 
+  // Seletores de imagens de conteúdo (exclui avatares e ícones por filtro de dimensão)
+  const IMAGE_SELECTORS = [
+    'img[data-filtrosoberano-img]',                 // Página de teste / integração direta
+    '[data-testid="tweetPhoto"] img',               // X / Twitter fotos e memes
+    'article img',                                  // Feeds modernos (X, Instagram, Facebook, Bluesky, portais)
+    'div[role="article"] img',                      // Facebook / Instagram / Threads
+    'shreddit-post img',                            // Reddit posts com imagem/meme
+    '.message img',                                 // Telegram Web
+    'main img',                                     // Portais e blogs
+  ].join(", ");
+
   // Containers de card completo para o modo "Ocultar tudo (sem placeholder)"
   const POST_CONTAINER_SELECTORS = [
     ".post-card",
@@ -80,9 +93,13 @@
   const elementResultMap = new WeakMap();
   const flaggedElements = new Set();
   const processedElements = new WeakSet();
+  const processedImages = new WeakSet();
   const userRevealed = new WeakSet();
+
   const pendingVisibleQueue = [];
+  const pendingVisibleImageQueue = [];
   let isProcessingQueue = false;
+  let isProcessingImageQueue = false;
   let activeHoverTarget = null;
   let hideTooltipTimer = null;
 
@@ -104,6 +121,7 @@
       <span class="fs-tt-meta"></span>
     </div>
     <div class="fs-tt-desc"></div>
+    <div class="fs-tt-ocr-excerpt"></div>
     <div class="fs-tt-actions">
       <button type="button" class="fs-btn-rehide">Ocultar novamente</button>
       <button type="button" class="fs-btn-dismiss">Não é manipulação (remover marcação)</button>
@@ -182,6 +200,7 @@
   function shouldHideElement(el, info) {
     if (!settings.enabled || !settings.hideHighConfidence) return false;
     if (!info || !info.result?.exibir_nudge || info.userMarked) return false;
+    if (info.isImage && !settings.ocrEnabled) return false;
     if (userRevealed.has(el)) return false;
     const pct = Math.round((info.result.probabilidade_manipulacao || 0) * 100);
     return pct >= Number(settings.hideThreshold || 90);
@@ -189,6 +208,7 @@
 
   function clearElementVisualState(el, info) {
     el.classList.remove("fs-marked-manipulative");
+    el.classList.remove("fs-marked-image");
     el.classList.remove("fs-hidden-el");
     if (info?.hiddenTarget) {
       info.hiddenTarget.classList.remove("fs-hidden-el");
@@ -218,6 +238,7 @@
     clearElementVisualState(el, info);
 
     if (!settings.enabled) return;
+    if (info.isImage && !settings.ocrEnabled && !info.manualTrigger) return;
 
     if (shouldHideElement(el, info)) {
       if (settings.hideMode === "complete") {
@@ -240,7 +261,8 @@
 
         const textSpan = document.createElement("span");
         textSpan.className = "fs-cp-text";
-        textSpan.textContent = `Trecho ocultado pelo FiltroSoberano (${pct}% · ${labelCurto})`;
+        const kindLabel = info.isImage ? "Imagem ocultada" : "Trecho ocultado";
+        textSpan.textContent = `${kindLabel} pelo FiltroSoberano (${pct}% · ${labelCurto})`;
 
         const btnShow = document.createElement("button");
         btnShow.type = "button";
@@ -262,7 +284,7 @@
       return;
     }
 
-    el.classList.add("fs-marked-manipulative");
+    el.classList.add(info.isImage ? "fs-marked-image" : "fs-marked-manipulative");
     bindHoverOnce(el);
   }
 
@@ -314,7 +336,7 @@
         tatica: info.result.tatica,
         text: info.text,
         probabilidade_ia: info.result.probabilidade_manipulacao,
-        origem: "dismiss_auto_scan",
+        origem: info.isImage ? "dismiss_ocr_image" : "dismiss_auto_scan",
       });
       maybeNotifyDonationMilestone(resp);
     } catch {
@@ -328,13 +350,30 @@
     if (hideTooltipTimer) clearTimeout(hideTooltipTimer);
 
     activeHoverTarget = el;
-    const { result, userMarked } = info;
+    const { result, userMarked, isImage } = info;
     const pct = Math.round((result.probabilidade_manipulacao || 0) * 100);
     tooltip.querySelector(".fs-tt-title").textContent = result.nudge?.titulo || result.tatica;
-    tooltip.querySelector(".fs-tt-meta").textContent = userMarked
-      ? "Sinalizado por você"
-      : `${pct}% · ${Math.round(result.latencia_ms || 0)} ms`;
+
+    if (userMarked) {
+      tooltip.querySelector(".fs-tt-meta").textContent = "Sinalizado por você";
+    } else if (isImage && typeof result.ocr_ms === "number") {
+      tooltip.querySelector(".fs-tt-meta").textContent =
+        `${pct}% · OCR ${Math.round(result.ocr_ms)}ms + IA ${Math.round(result.latencia_ms || 0)}ms`;
+    } else {
+      tooltip.querySelector(".fs-tt-meta").textContent = `${pct}% · ${Math.round(result.latencia_ms || 0)} ms`;
+    }
+
     tooltip.querySelector(".fs-tt-desc").textContent = result.nudge?.explicacao || "";
+
+    const ocrExcerptEl = tooltip.querySelector(".fs-tt-ocr-excerpt");
+    if (isImage && info.text) {
+      const snippet = info.text.length > 140 ? info.text.slice(0, 140) + "…" : info.text;
+      ocrExcerptEl.textContent = `Texto lido na imagem: "${snippet}"`;
+      ocrExcerptEl.classList.add("fs-show");
+    } else {
+      ocrExcerptEl.textContent = "";
+      ocrExcerptEl.classList.remove("fs-show");
+    }
 
     const btnDismiss = tooltip.querySelector(".fs-btn-dismiss");
     btnDismiss.textContent = userMarked
@@ -389,6 +428,8 @@
       text,
       result,
       userMarked: Boolean(opts.userMarked),
+      isImage: Boolean(opts.isImage),
+      manualTrigger: Boolean(opts.manualTrigger),
       feedbackId: opts.feedbackId || null,
       placeholder: null,
       hiddenTarget: null,
@@ -416,7 +457,7 @@
     return null;
   }
 
-  async function flagTextAsManipulation(rawText, tatica, anchorEl, origem, prevProb = null) {
+  async function flagTextAsManipulation(rawText, tatica, anchorEl, origem, prevProb = null, isImage = false) {
     const text = String(rawText || "").trim();
     const cat = CATALOGO_LOCAL[tatica] || CATALOGO_LOCAL.panico_moral;
     if (!text) return;
@@ -449,6 +490,8 @@
     if (anchorEl && anchorEl.isConnected && anchorEl !== document.body && anchorEl !== document.documentElement) {
       applyAnalysisToElement(anchorEl, text, syntheticResult, {
         userMarked: true,
+        isImage,
+        manualTrigger: true,
         feedbackId: resp?.id || null,
       });
     }
@@ -464,6 +507,8 @@
       );
     }
   }
+
+  // ==================== Fila de Varredura de Textos (Prioridade Alta) ====================
 
   async function processQueue() {
     if (isProcessingQueue) return;
@@ -519,9 +564,93 @@
     { rootMargin: "80px 0px 120px 0px", threshold: 0.15 }
   );
 
+  // ==================== Fila de Varredura OCR de Imagens (Prioridade Baixa) ====================
+
+  function isCandidateImage(img) {
+    if (!img || img.tagName !== "IMG") return false;
+    const src = img.currentSrc || img.src || "";
+    if (!src) return false;
+    if (src.startsWith("data:image/svg") || /\.svg(\?|$)/i.test(src)) return false;
+    if (img.closest('[data-testid="Tweet-User-Avatar"], [data-testid="UserAvatar-Container"]')) return false;
+
+    const rect = img.getBoundingClientRect();
+    const w = Math.max(img.naturalWidth || 0, Math.round(rect.width || 0));
+    const h = Math.max(img.naturalHeight || 0, Math.round(rect.height || 0));
+    if (w < 180 || h < 120) return false;
+    if (rect.width > 0 && rect.height > 0 && (rect.width < 130 || rect.height < 90)) return false;
+    return true;
+  }
+
+  async function processImageQueue() {
+    if (isProcessingImageQueue) return;
+    isProcessingImageQueue = true;
+
+    while (pendingVisibleImageQueue.length > 0) {
+      if (!settings.enabled || !settings.autoScan || !settings.ocrEnabled) {
+        pendingVisibleImageQueue.length = 0;
+        break;
+      }
+
+      const img = pendingVisibleImageQueue.pop();
+      if (!img || !img.isConnected) continue;
+
+      const rect = img.getBoundingClientRect();
+      const stillNearViewport = rect.bottom >= -150 && rect.top <= window.innerHeight + 250;
+      if (!stillNearViewport) {
+        processedImages.delete(img);
+        continue;
+      }
+
+      if (!img.complete) {
+        await new Promise((r) => {
+          img.addEventListener("load", r, { once: true });
+          img.addEventListener("error", r, { once: true });
+          setTimeout(r, 1500);
+        });
+      }
+
+      if (!isCandidateImage(img)) continue;
+      const imageUrl = img.currentSrc || img.src;
+      if (!imageUrl) continue;
+
+      try {
+        const resp = await chrome.runtime.sendMessage({
+          type: "ANALYZE_IMAGE",
+          imageUrl,
+          priority: "low",
+        });
+        if (resp?.ok && resp.result && !resp.result.dropped && resp.result.exibir_nudge) {
+          applyAnalysisToElement(img, resp.result.ocr_text || "", resp.result, { isImage: true });
+        }
+      } catch {
+        // Ignora falhas transitórias
+      }
+    }
+
+    isProcessingImageQueue = false;
+  }
+
+  const imageViewportObserver = new IntersectionObserver(
+    (entries) => {
+      if (!settings.enabled || !settings.autoScan || !settings.ocrEnabled) return;
+      for (const entry of entries) {
+        if (entry.isIntersecting && !processedImages.has(entry.target)) {
+          processedImages.add(entry.target);
+          if (pendingVisibleImageQueue.length >= 10) {
+            pendingVisibleImageQueue.shift();
+          }
+          pendingVisibleImageQueue.push(entry.target);
+        }
+      }
+      processImageQueue();
+    },
+    { rootMargin: "40px 0px 80px 0px", threshold: 0.2 }
+  );
+
   function scanCandidateNodes(root = document) {
     if (!settings.enabled || !settings.autoScan) return;
     if (!root.querySelectorAll) return;
+
     const nodes = root.querySelectorAll(POST_SELECTORS);
     for (const node of nodes) {
       if (!node.dataset.fsObserved && !node.dataset.fsPlaceholder) {
@@ -530,6 +659,16 @@
         if (len >= 20 && len <= 1500) {
           node.dataset.fsObserved = "1";
           viewportObserver.observe(node);
+        }
+      }
+    }
+
+    if (settings.ocrEnabled) {
+      const imgs = root.querySelectorAll(IMAGE_SELECTORS);
+      for (const img of imgs) {
+        if (!img.dataset.fsImgObserved) {
+          img.dataset.fsImgObserved = "1";
+          imageViewportObserver.observe(img);
         }
       }
     }
@@ -544,6 +683,35 @@
       scanCandidateNodes(document);
     }, 350);
   });
+
+  function renderLegitimateToastWithFlagOption(text, latencyLabel, probManip, anchorEl, origem, isImage = false, extraSub = "") {
+    showToast(
+      `<strong>Nenhum marcador manipulativo</strong> (Legítimo · ${escapeHtml(latencyLabel)})` +
+        `<span class="fs-toast-sub">${extraSub}O modelo estimou ${Math.round((probManip || 0) * 100)}% de manipulação.</span>` +
+        `<button type="button" class="fs-toast-link" id="fs-toast-open-flag">Discorda? Sinalizar manipulação</button>` +
+        `<div class="fs-toast-tactics" id="fs-toast-tactics">` +
+        `  <button type="button" class="fs-toast-tactic-btn" data-tatica="panico_moral">Pânico Moral</button>` +
+        `  <button type="button" class="fs-toast-tactic-btn" data-tatica="ataque_pessoal">Ataque Pessoal</button>` +
+        `  <button type="button" class="fs-toast-tactic-btn" data-tatica="falso_dilema">Falso Dilema</button>` +
+        `</div>`,
+      "ok",
+      8500
+    );
+
+    const openBtn = toast.querySelector("#fs-toast-open-flag");
+    const tacticsBox = toast.querySelector("#fs-toast-tactics");
+    if (openBtn && tacticsBox) {
+      openBtn.addEventListener("click", () => {
+        tacticsBox.classList.toggle("fs-open");
+        scheduleHideToast(12000);
+      });
+      tacticsBox.querySelectorAll(".fs-toast-tactic-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          flagTextAsManipulation(text, btn.dataset.tatica, anchorEl, origem, probManip, isImage);
+        });
+      });
+    }
+  }
 
   async function analyzeManualSelection(rawText) {
     const text = String(rawText || "").trim();
@@ -562,7 +730,6 @@
       const r = resp.result;
       if (r.exibir_nudge) {
         if (anchorEl) {
-          // Na análise sob demanda, mantém o texto visível destacado para o usuário ler
           userRevealed.add(anchorEl);
           applyAnalysisToElement(anchorEl, text, r);
         }
@@ -573,42 +740,76 @@
           6500
         );
       } else {
-        showToast(
-          `<strong>Nenhum marcador manipulativo</strong> (Legítimo · ${Math.round(r.latencia_ms)} ms)` +
-            `<span class="fs-toast-sub">O modelo estimou ${Math.round((r.probabilidade_manipulacao || 0) * 100)}% de manipulação.</span>` +
-            `<button type="button" class="fs-toast-link" id="fs-toast-open-flag">Discorda? Sinalizar manipulação</button>` +
-            `<div class="fs-toast-tactics" id="fs-toast-tactics">` +
-            `  <button type="button" class="fs-toast-tactic-btn" data-tatica="panico_moral">Pânico Moral</button>` +
-            `  <button type="button" class="fs-toast-tactic-btn" data-tatica="ataque_pessoal">Ataque Pessoal</button>` +
-            `  <button type="button" class="fs-toast-tactic-btn" data-tatica="falso_dilema">Falso Dilema</button>` +
-            `</div>`,
-          "ok",
-          8000
+        renderLegitimateToastWithFlagOption(
+          text,
+          `${Math.round(r.latencia_ms)} ms`,
+          r.probabilidade_manipulacao,
+          anchorEl,
+          "manual_toast",
+          false
         );
-
-        const openBtn = toast.querySelector("#fs-toast-open-flag");
-        const tacticsBox = toast.querySelector("#fs-toast-tactics");
-        if (openBtn && tacticsBox) {
-          openBtn.addEventListener("click", () => {
-            tacticsBox.classList.toggle("fs-open");
-            scheduleHideToast(12000);
-          });
-          tacticsBox.querySelectorAll(".fs-toast-tactic-btn").forEach((btn) => {
-            btn.addEventListener("click", () => {
-              const chosenTatica = btn.dataset.tatica;
-              flagTextAsManipulation(
-                text,
-                chosenTatica,
-                anchorEl,
-                "manual_toast",
-                r.probabilidade_manipulacao
-              );
-            });
-          });
-        }
       }
     } catch {
       showToast("Falha na comunicação com o motor local.", "flag");
+    }
+  }
+
+  async function analyzeManualImage(imageUrl) {
+    if (!imageUrl) return;
+    const matchedImg = Array.from(document.querySelectorAll("img")).find(
+      (img) => img.currentSrc === imageUrl || img.src === imageUrl
+    ) || null;
+
+    showToast("Lendo texto da imagem via OCR local...", "info", 15000);
+    try {
+      const resp = await chrome.runtime.sendMessage({
+        type: "ANALYZE_IMAGE",
+        imageUrl,
+        priority: "high",
+      });
+
+      if (!resp?.ok || !resp.result) {
+        showToast("Erro no OCR local: " + escapeHtml(resp?.error || "falha ao ler imagem"), "flag");
+        return;
+      }
+
+      const r = resp.result;
+      if (r.ocr_fast_rejected || !r.ocr_text || r.ocr_text.length < 15) {
+        showToast(
+          `<strong>Nenhum texto relevante na imagem</strong> (Fast-Reject · ${Math.round(r.ocr_ms || 0)} ms)` +
+            `<span class="fs-toast-sub">O detector local não identificou texto suficiente para análise retórica.</span>`,
+          "ok",
+          5000
+        );
+        return;
+      }
+
+      const excerpt = r.ocr_text.length > 120 ? r.ocr_text.slice(0, 120) + "…" : r.ocr_text;
+      if (r.exibir_nudge) {
+        if (matchedImg) {
+          userRevealed.add(matchedImg);
+          applyAnalysisToElement(matchedImg, r.ocr_text, r, { isImage: true, manualTrigger: true });
+        }
+        showToast(
+          `<strong>${escapeHtml(r.nudge?.titulo || r.tatica)}</strong> (${Math.round(r.probabilidade_manipulacao * 100)}% · OCR ${Math.round(r.ocr_ms || 0)}ms + IA ${Math.round(r.latencia_ms || 0)}ms)` +
+            `<span class="fs-toast-sub">"${escapeHtml(excerpt)}"</span>` +
+            `<span class="fs-toast-sub">${escapeHtml(r.nudge?.explicacao || "")}</span>`,
+          "flag",
+          8000
+        );
+      } else {
+        renderLegitimateToastWithFlagOption(
+          r.ocr_text,
+          `OCR ${Math.round(r.ocr_ms || 0)}ms + IA ${Math.round(r.latencia_ms || 0)}ms`,
+          r.probabilidade_manipulacao,
+          matchedImg,
+          "manual_ocr_toast",
+          true,
+          `"${escapeHtml(excerpt)}" — `
+        );
+      }
+    } catch {
+      showToast("Falha ao comunicar com o motor OCR local.", "flag");
     }
   }
 
@@ -629,8 +830,12 @@
       settings = { ...settings, ...changes.settings.newValue };
       if (!settings.enabled) {
         pendingVisibleQueue.length = 0;
+        pendingVisibleImageQueue.length = 0;
         reapplyAllElements();
       } else {
+        if (!settings.ocrEnabled) {
+          pendingVisibleImageQueue.length = 0;
+        }
         reapplyAllElements();
         if (settings.autoScan) {
           scanCandidateNodes(document);
@@ -646,9 +851,11 @@
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === "ANALYZE_SELECTED_TEXT" && msg.text) {
       analyzeManualSelection(msg.text);
+    } else if (msg?.type === "ANALYZE_IMAGE_URL" && msg.imageUrl) {
+      analyzeManualImage(msg.imageUrl);
     } else if (msg?.type === "FLAG_SELECTED_TEXT" && msg.text && msg.tatica) {
       const anchorEl = resolveSelectionElement();
-      flagTextAsManipulation(msg.text, msg.tatica, anchorEl, "manual_context_menu", null);
+      flagTextAsManipulation(msg.text, msg.tatica, anchorEl, "manual_context_menu", null, false);
     } else if (msg?.type === "TRIGGER_SELECTION_SHORTCUT") {
       const selText = window.getSelection()?.toString()?.trim();
       if (selText) analyzeManualSelection(selText);
