@@ -66,11 +66,14 @@ CATALOGO_PEDAGOGICO = {
 }
 
 
+_WORKSPACE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 class FiltroSoberano:
     def __init__(
         self,
-        onnx_dir: str = "workspace/models/onnx/laya_ptbr_finetuned",
-        calib_path: str = "workspace/models/laya_ptbr_finetuned/calibracao_seletiva.json",
+        onnx_dir: str = os.path.join(_WORKSPACE_DIR, "models", "onnx", "laya_ptbr_finetuned"),
+        calib_path: str = os.path.join(_WORKSPACE_DIR, "models", "laya_ptbr_finetuned", "calibracao_seletiva.json"),
     ):
         onnx_file = os.path.join(onnx_dir, "model.onnx")
         self.agent = oa.ONNXAgent(model_id_or_path=onnx_dir, subfolder=None, onnx_path=onnx_file)
@@ -98,8 +101,10 @@ class FiltroSoberano:
         return ort_outs[0][0][:k]
 
     def analisar(self, texto: str) -> Dict[str, Any]:
+        import re
         t0 = time.perf_counter()
-        texto_limpo = (texto or "").strip()
+        texto_limpo = re.sub(r"https?://\S+", "", (texto or "")).strip()
+        texto_limpo = re.sub(r"\s+", " ", texto_limpo)
 
         if len(texto_limpo) < 15:
             lat_ms = (time.perf_counter() - t0) * 1000.0
@@ -142,11 +147,25 @@ def main():
     parser = argparse.ArgumentParser(description="FiltroSoberano - Analisador Retórico Local ONNX")
     parser.add_argument("texto", nargs="?", help="Texto da postagem em português para analisar")
     parser.add_argument("--demo", action="store_true", help="Roda bateria de demonstração em tempo real")
+    parser.add_argument("-i", "--interativo", action="store_true", help="Modo interativo (carrega o modelo 1x e analisa na hora)")
     args = parser.parse_args()
 
     motor = FiltroSoberano()
 
-    if args.demo or not args.texto:
+    if args.interativo:
+        print("FiltroSoberano pronto em memória! Digite uma postagem (ou 'sair' para encerrar):")
+        while True:
+            try:
+                linha = input("\nPost > ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                break
+            if linha.lower() in ("sair", "exit", "quit"):
+                break
+            if not linha:
+                continue
+            print(json.dumps(motor.analisar(linha), indent=2, ensure_ascii=False))
+    elif args.demo or not args.texto:
         exemplos = [
             "ALERTA URGENTE DA DEFESA CIVIL SP: Risco alto de alagamentos e deslizamentos nas próximas 6h na Baixada Santista. Acione 199.",
             "URGENTE!! Compartilhem antes que o TSE apague! Descobriram a fraude secreta nas urnas para implantar a ditadura comunista no Brasil!!",

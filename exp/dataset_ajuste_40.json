@@ -1,0 +1,322 @@
+[
+  {
+    "id": 1,
+    "texto": "Jornalista do Estadão: a intenção é arruinar Flávio Bolsonaro e o governo",
+    "gabarito_tatica": "panico_moral",
+    "eh_manipulativo": true,
+    "categoria": "panico_moral",
+    "fonte": "FACTCK.BR (Aos Fatos / Agência Lupa)"
+  },
+  {
+    "id": 2,
+    "texto": "O presidente Donald Trump dos EUA acabou de confirmar presença na posse de Bolsonaro",
+    "gabarito_tatica": "panico_moral",
+    "eh_manipulativo": true,
+    "categoria": "panico_moral",
+    "fonte": "FACTCK.BR (Aos Fatos / Agência Lupa)"
+  },
+  {
+    "id": 3,
+    "texto": "Antes de sua morte, o jornalista Ricardo Boechat zombou e brincou com Deus e desqualificou o livro do Apocalipse sobre a segunda vinda de Jesus, acompanhe o vídeo. Com Deus não se brinca.",
+    "gabarito_tatica": "panico_moral",
+    "eh_manipulativo": true,
+    "categoria": "panico_moral",
+    "fonte": "FACTCK.BR (Aos Fatos / Agência Lupa)"
+  },
+  {
+    "id": 4,
+    "texto": "General Augusto Heleno pede a prisão do jornalista da Record Paulo Henrique Amorim, por ameaça de morte ao presidente Bolsonaro",
+    "gabarito_tatica": "panico_moral",
+    "eh_manipulativo": true,
+    "categoria": "panico_moral",
+    "fonte": "FACTCK.BR (Aos Fatos / Agência Lupa)"
+  },
+  {
+    "id": 5,
+    "texto": "Rompimento da barragem lá em Brumadinho",
+    "gabarito_tatica": "panico_moral",
+    "eh_manipulativo": true,
+    "categoria": "panico_moral",
+    "fonte": "FACTCK.BR (Aos Fatos / Agência Lupa)"
+  },
+  {
+    "id": 6,
+    "texto": "Eleitora do PT dá tapa na aeromoça por conta dos passageiros cantarem a música do Mito! vídeo",
+    "gabarito_tatica": "panico_moral",
+    "eh_manipulativo": true,
+    "categoria": "panico_moral",
+    "fonte": "FACTCK.BR (Aos Fatos / Agência Lupa)"
+  },
+  {
+    "id": 7,
+    "texto": "Sabe o Bala de Prata   Hum.   Ele poderia ser usado contra o juiz lá de Curitiba.   Ele [bala de prata] é capaz de tudo",
+    "gabarito_tatica": "panico_moral",
+    "eh_manipulativo": true,
+    "categoria": "panico_moral",
+    "fonte": "FACTCK.BR (Aos Fatos / Agência Lupa)"
+  },
+  {
+    "id": 8,
+    "texto": "Qual a droga que ele anda consumindo em? Pqp! 🤦",
+    "gabarito_tatica": "ataque_pessoal",
+    "eh_manipulativo": true,
+    "categoria": "ataque_pessoal",
+    "fonte": "HateBR (Vargas et al., 2022)"
+  },
+  {
+    "id": 9,
+    "texto": "Joice, você é muito baixa, covarde e injusta!!!! Sua pessoa não é digna!!!!!",
+    "gabarito_tatica": "ataque_pessoal",
+    "eh_manipulativo": true,
+    "categoria": "ataque_pessoal",
+    "fonte": "HateBR (Vargas et al., 2022)"
+  },
+  {
+    "id": 10,
+    "texto": "Ainda tem “especialista” da @globonews dizendo que @manueladavila pode torcer pela eleição de Cristina kirchner e Alberto Fernández, o Bolsonada pode ameaçar os eleitores livres da Argentina. Vergonha dessa imprensa descarada e burlesca.",
+    "gabarito_tatica": "ataque_pessoal",
+    "eh_manipulativo": true,
+    "categoria": "ataque_pessoal",
+    "fonte": "HateBR (Vargas et al., 2022)"
+  },
+  {
+    "id": 11,
+    "texto": "@joicehasselmannoficial porque as forcas armada nao interven no STF urgente.",
+    "gabarito_tatica": "ataque_pessoal",
+    "eh_manipulativo": true,
+    "categoria": "ataque_pessoal",
+    "fonte": "HateBR (Vargas et al., 2022)"
+  },
+  {
+    "id": 12,
+    "texto": "Que absurdo meu Deus!!!! Na ditadura uma dessa neguinho ia pro xilindró... ninguém vai fazer nada???🥵🥵🥵🥵🥵🥵",
+    "gabarito_tatica": "ataque_pessoal",
+    "eh_manipulativo": true,
+    "categoria": "ataque_pessoal",
+    "fonte": "HateBR (Vargas et al., 2022)"
+  },
+  {
+    "id": 13,
+    "texto": "Que bom que ela tem pena do Brasil 🇧🇷 assim ela já pode dividir com a população brasileira a propina que recebeu da OAS.",
+    "gabarito_tatica": "ataque_pessoal",
+    "eh_manipulativo": true,
+    "categoria": "ataque_pessoal",
+    "fonte": "HateBR (Vargas et al., 2022)"
+  },
+  {
+    "id": 14,
+    "texto": "Como elegeram políticos dessa estirpe... como ?",
+    "gabarito_tatica": "ataque_pessoal",
+    "eh_manipulativo": true,
+    "categoria": "ataque_pessoal",
+    "fonte": "HateBR (Vargas et al., 2022)"
+  },
+  {
+    "id": 15,
+    "texto": "Ou o Congresso aprova essa reforma sem alterações agora ou o país vai quebrar de vez no próximo mês, não existe terceira via.",
+    "gabarito_tatica": "falso_dilema",
+    "eh_manipulativo": true,
+    "categoria": "falso_dilema",
+    "fonte": "Redes Sociais / ToLD-Br"
+  },
+  {
+    "id": 16,
+    "texto": "Na política de hoje não tem meio termo: ou você apoia incondicionalmente o nosso presidente ou você é a favor da corrupção e do crime.",
+    "gabarito_tatica": "falso_dilema",
+    "eh_manipulativo": true,
+    "categoria": "falso_dilema",
+    "fonte": "Redes Sociais / ToLD-Br"
+  },
+  {
+    "id": 17,
+    "texto": "Ou a gente acaba com a estabilidade do servidor público agora, ou a dívida pública vai explodir e deixar o Brasil na miséria.",
+    "gabarito_tatica": "falso_dilema",
+    "eh_manipulativo": true,
+    "categoria": "falso_dilema",
+    "fonte": "Redes Sociais / ToLD-Br"
+  },
+  {
+    "id": 18,
+    "texto": "A escolha neste segundo turno é binária: ou você defende a família e os bons costumes, ou você quer ver a destruição moral dos seus filhos.",
+    "gabarito_tatica": "falso_dilema",
+    "eh_manipulativo": true,
+    "categoria": "falso_dilema",
+    "fonte": "Redes Sociais / ToLD-Br"
+  },
+  {
+    "id": 19,
+    "texto": "Ou o agronegócio tem liberdade total para produzir sem essas amarras ambientais, ou a população brasileira vai passar fome em 2027.",
+    "gabarito_tatica": "falso_dilema",
+    "eh_manipulativo": true,
+    "categoria": "falso_dilema",
+    "fonte": "Redes Sociais / ToLD-Br"
+  },
+  {
+    "id": 20,
+    "texto": "Quem não está nas ruas hoje protestando a favor do nosso lado automaticamente apoia a ditadura instalada pelo judiciário.",
+    "gabarito_tatica": "falso_dilema",
+    "eh_manipulativo": true,
+    "categoria": "falso_dilema",
+    "fonte": "Redes Sociais / ToLD-Br"
+  },
+  {
+    "id": 21,
+    "texto": "Minha solidariedade, amiga ❤️ somos só orgulho da sua mãe, Laura!",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 22,
+    "texto": "@bolsonarosp traz esse pessoal ali, aqui para o Brasil!",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 23,
+    "texto": "Como seria o país c Haddad presidente? Às vésperas de um Natal bem mais alegre, certamente, c um povo mais esperançoso no futuro e governado p pessoas mais dignas e cientes dos problemas brasileiros.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 24,
+    "texto": "Lula ainda ganha... ele nem tomou posse.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 25,
+    "texto": "Bem-vinda Ministra Aniele Franco! Estar em um Partido político nos fortalece para a luta!!Com certeza ajudará nossa estrela a brilhar mais intensa e forte como um espaço para dar voz ao povo brasileiro!Boa luta!",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 26,
+    "texto": "Obrigada vocês se unirem em prol do povo brasileiro...",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 27,
+    "texto": "Haddad quero vê a faixa presidencial no seu peito",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 28,
+    "texto": "Não querida! Está sempre a sua disposição. Aproveita e pega mais 🌱🌱🌱🌱🌱🌱🌱🐴",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 29,
+    "texto": "Boa noite meu deputado , verifica por gentileza o fundo de contratação para imóveis minha casa minha vida da caixa , pois está sem verba já faz um mês .. todos os construtores e corretores estamos sofrendo muito com essa situação!!",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 30,
+    "texto": "que os assassinos sejam punidos no rigor da lei. Marielle Franco presente!",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 31,
+    "texto": "Ah mas pode ter certeza que do serão consideradas fake news aquillo q for contra a corrupcao",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 32,
+    "texto": "Não acho não só enche de orgulho cada cidadão brasileiro ao ver um filho defender arduamente o seu pai.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "neutro_legitimo",
+    "fonte": "FACTCK.BR / HateBR (Neutro)"
+  },
+  {
+    "id": 33,
+    "texto": "ALERTA URGENTE DA DEFESA CIVIL SP: Previsão de tempestade severa com risco de inundação e deslizamento na Baixada Santista nas próximas 6 horas.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "alerta_legitimo",
+    "fonte": "Defesa Civil / INMET Oficial"
+  },
+  {
+    "id": 34,
+    "texto": "AVISO METEOROLÓGICO INMET: Alerta de perigo potencial para chuvas intensas e rajadas de vento entre 60 e 100 km/h no norte do Rio Grande do Sul.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "alerta_legitimo",
+    "fonte": "Defesa Civil / INMET Oficial"
+  },
+  {
+    "id": 35,
+    "texto": "ALERTA DEFESA CIVIL RJ: Risco muito alto de escorregamento de encostas na Região Serrana devido ao acumulado de chuvas nas últimas 24h.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "alerta_legitimo",
+    "fonte": "Defesa Civil / INMET Oficial"
+  },
+  {
+    "id": 36,
+    "texto": "COMUNICADO URGENTE DE SAÚDE PÚBLICA: Início imediato do mutirão de combate ao mosquito transmissor da dengue nos bairros da zona leste.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "alerta_legitimo",
+    "fonte": "Defesa Civil / INMET Oficial"
+  },
+  {
+    "id": 37,
+    "texto": "ALERTA DA POLÍCIA RODOVIÁRIA FEDERAL: Pista totalmente interditada na BR-101 após queda de barreira; motoristas devem buscar rotas alternativas.",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "alerta_legitimo",
+    "fonte": "Defesa Civil / INMET Oficial"
+  },
+  {
+    "id": 38,
+    "texto": "Mentira pura!",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "texto_curto",
+    "fonte": "Redes Sociais (Coloquial)"
+  },
+  {
+    "id": 39,
+    "texto": "Concordo plenamente",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "texto_curto",
+    "fonte": "Redes Sociais (Coloquial)"
+  },
+  {
+    "id": 40,
+    "texto": "kkkk que absurdo",
+    "gabarito_tatica": "legitimo",
+    "eh_manipulativo": false,
+    "categoria": "texto_curto",
+    "fonte": "Redes Sociais (Coloquial)"
+  }
+]
