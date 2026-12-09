@@ -282,8 +282,8 @@ Em uso contínuo na extensão, quando habilitado pelo usuário sobre o históric
 
 **formato:**
 - *Modelo do veículo:* Springer LNCS (`llncs.cls`), padrão oficial do BRACIS.
-- *Extensão:* artigo completo (*full paper*), até 15 páginas incluindo referências (manuscrito compilado em 13 páginas, 0 erros).
-- *Anonimização:* pronto para submissão com ajuste trivial do bloco `\author` para revisão duplo-cega (*double-blind review*).
+- *Extensão:* artigo completo (*full paper*), até 15 páginas incluindo referências e figuras (manuscrito compilado em 14 páginas, 0 erros, contendo Figura 1 vetorial TikZ da arquitetura MV3 e Figura 2 com diagrama de confiabilidade e trade-off de limiar gerados dos logits reais).
+- *Idioma e anonimização:* redigido em português para avaliação acadêmica interna, pronto para tradução ao inglês e anonimização do bloco `\author` conforme o CFP da edição-alvo do BRACIS.
 
 
 ## auditoria cega
@@ -331,4 +331,35 @@ Os cinco problemas mais graves:
 - **Pendência 4 · Desenho experimental:** A gente separou os dados em duas partes que não se misturam: 160 pra calibração e 200 pro teste cego. Também checamos duplicatas com Levenshtein e SHA-256, e fizemos um manual de anotação com Kappa por classe (pra ver se os anotadores concordam entre si).
 - **Pendência 5 · Resultados e discussão:** Nesse a gente explicou com nossas palavras que o H1 se sustenta, mas com a ressalva do IC95% [0,745–0,866]. Justificamos o trade-off de abstenção dizendo que a gente prefere proteger os alertas oficiais (evitar deixar passar coisa grave) e incluímos casos reais de erro pra mostrar tudo com transparência.
 - **Pendência 6 · Pronto pra submissão:** Aqui a gente disse que a nova auditoria já foi incorporada, que o resumo e a conclusão não exageram nos resultados e que o texto no formato LNCS compila em 12 páginas sem erro.
+
+---
+
+### auditoria cega · rodada 2 (sobre `main.tex` pós-alinhamento com a extensão MV3)
+
+**o veredito da conversa nova (rodada 2):**
+
+```text
+Parecer de revisão cética — BRACIS (Springer LNCS)
+Manuscrito: FiltroSoberano: Detecção Estruturada de Manipulação Retórica e Pânico Moral em Feeds de Redes Sociais via Inferência de Sistema 1 Local no Navegador.
+Recomendação preliminar: rejeição na versão examinada (revisão substancial necessária).
+
+Tabela consolidada do parecer:
+| Item | Passa ou não passa | Trecho que prova | Pendência |
+|:---|:---|:---|:---|
+| 1. Introdução | NÃO PASSA | L35–44 | Dimensionamento do problema e passagem entre problema social amplo e classificação de 4 classes. |
+| 2. Trabalhos relacionados | NÃO PASSA | L49–81 | Apenas 8 trabalhos externos na tabela (exigidos 10); classificações binárias simplificadas (Trustnet "só UI", Wulczyn "estudo campo"); Vigil não localizado sem URL. |
+| 3. Método | NÃO PASSA | L87–123 | Ausência de figura de arquitetura no LaTeX; falta medição de RAM/carregamento; ausência de URL do repositório/commit/comando; diferença entre benchmark CPU FP32 e extensão Web FP16. |
+| 4. Desenho experimental | NÃO PASSA | L125–152 | Deduplicação lexical não garante independência semântica por evento; falta curva de confiabilidade e ablações individuais de calibração (T*, bias, limiar); falta seção de ética dedicada e emendas/pré-registro; H2 formulada como propensão comportamental em personas simuladas. |
+| 5. Resultados e discussão | NÃO PASSA | L154–253 | Dois ICs de FP (bootstrap [1,0%–9,8%] vs. Clopper-Pearson [1,6%–11,3%]) sem explicação clara e ambos os critérios de H1 tocando margem nos ICs; falta especificação reproduzível do regex; E2 com 160 decisões agrupadas em 8 sessões. |
+| 6. Pronto para submissão | NÃO PASSA | L16–261 | Resumo sobrecarregado de siglas; conclusão abandona Contribuição 2 (E2); páginas de Warner 2025 (2526–2547) e referência do Vigil; idioma português vs. inglês exigido pelo CFP BRACIS. |
+
+Três questões decisivas apontadas:
+1. Rastreabilidade e reprodutibilidade: disponibilizar artefatos, figura de arquitetura, especificações de baselines, ablações granulares e custos operacionais (memória/load).
+2. Generalização e honestidade estatística: qualificar limites de deduplicação lexical, explicitar ICs bootstrap vs. Clopper-Pearson e delimitar CPU FP32 vs. navegador FP16.
+3. Separação estrita entre contribuição técnica (classificador local calibrado reduzindo FP em alertas oficiais) e impacto comportamental humano (E2 restrito a verificação técnica de interface simulada).
+```
+
+**a minha resposta (rodada 2), sem IA:**
+*(espaço reservado para a resposta autoral do estudante, sem IA — Regra 6)*
+
 
