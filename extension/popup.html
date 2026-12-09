@@ -314,9 +314,31 @@
     }
     #quick-result.flagged {
       display: block;
-      background: rgba(239, 68, 68, 0.14);
-      border-left: 3px solid #dc2626;
+      background: var(--qr-bg, rgba(239, 68, 68, 0.14));
+      border-left: 3px solid var(--qr-border, #dc2626);
     }
+    .color-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 3px;
+      font-size: 10.5px;
+      color: #71717a;
+    }
+    .color-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .cl-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .cl-dot.yellow { background: #eab308; }
+    .cl-dot.orange { background: #f97316; }
+    .cl-dot.red { background: #ef4444; }
     #quick-result.clean {
       display: block;
       background: #dcfce7;
@@ -351,7 +373,11 @@
     <div class="row">
       <div>
         <strong>Extensão ativa</strong>
-        <span class="label-sub">Marca textos suspeitos em vermelho suave</span>
+        <div class="color-legend">
+          <span><i class="cl-dot yellow"></i>&lt;90%</span>
+          <span><i class="cl-dot orange"></i>90–95%</span>
+          <span><i class="cl-dot red"></i>95–100%</span>
+        </div>
       </div>
       <input type="checkbox" id="toggle-enabled" checked />
     </div>

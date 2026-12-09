@@ -153,6 +153,76 @@
     scheduleHideTooltip();
   });
 
+  function lerp(a, b, t) {
+    return a + (b - a) * Math.max(0, Math.min(1, t));
+  }
+
+  /**
+   * Escala contínua de cor por certeza da IA:
+   * - Até 90% (< 90%): tons de amarelo
+   * - 90% a 95% (90% <= pct < 95%): tons de laranja
+   * - 95% a 100% (>= 95%): tons de vermelho
+   */
+  function getConfidencePalette(prob) {
+    const rawPct = Math.max(0, Math.min(100, (Number(prob) || 0) * 100));
+    const pct = Math.round(rawPct);
+
+    let tier, r, g, b, bgAlpha, ttTitle;
+    if (pct < 90) {
+      tier = "yellow";
+      const t = (rawPct - 69) / (90 - 69);
+      r = Math.round(lerp(250, 245, t));
+      g = Math.round(lerp(204, 158, t));
+      b = Math.round(lerp(21, 11, t));
+      bgAlpha = lerp(0.18, 0.28, t);
+      ttTitle = "#fde047";
+    } else if (pct < 95) {
+      tier = "orange";
+      const t = (rawPct - 90) / (95 - 90);
+      r = Math.round(lerp(251, 234, t));
+      g = Math.round(lerp(146, 88, t));
+      b = Math.round(lerp(60, 12, t));
+      bgAlpha = lerp(0.18, 0.27, t);
+      ttTitle = "#fdba74";
+    } else {
+      tier = "red";
+      const t = (rawPct - 95) / (100 - 95);
+      r = Math.round(lerp(248, 220, t));
+      g = Math.round(lerp(113, 38, t));
+      b = Math.round(lerp(113, 38, t));
+      bgAlpha = lerp(0.18, 0.28, t);
+      ttTitle = "#fca5a5";
+    }
+
+    const hoverAlpha = Math.min(0.4, bgAlpha + 0.09);
+    return {
+      tier,
+      bg: `rgba(${r}, ${g}, ${b}, ${bgAlpha.toFixed(3)})`,
+      bgHover: `rgba(${r}, ${g}, ${b}, ${hoverAlpha.toFixed(3)})`,
+      outline: `rgba(${r}, ${g}, ${b}, 0.78)`,
+      outlineHover: `rgba(${r}, ${g}, ${b}, 0.96)`,
+      accent: `rgb(${r}, ${g}, ${b})`,
+      ttBorder: `rgba(${r}, ${g}, ${b}, 0.55)`,
+      ttTitle,
+      placeholderBg: `rgba(${r}, ${g}, ${b}, 0.08)`,
+      placeholderBorder: `rgba(${r}, ${g}, ${b}, 0.30)`,
+    };
+  }
+
+  function applyPaletteToElement(el, palette) {
+    el.style.setProperty("--fs-bg", palette.bg);
+    el.style.setProperty("--fs-bg-hover", palette.bgHover);
+    el.style.setProperty("--fs-outline", palette.outline);
+    el.style.setProperty("--fs-outline-hover", palette.outlineHover);
+  }
+
+  function clearPaletteFromElement(el) {
+    el.style.removeProperty("--fs-bg");
+    el.style.removeProperty("--fs-bg-hover");
+    el.style.removeProperty("--fs-outline");
+    el.style.removeProperty("--fs-outline-hover");
+  }
+
   function scheduleHideToast(delayMs = 5500) {
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
@@ -162,14 +232,21 @@
     }, delayMs);
   }
 
-  function showToast(html, variant = "flag", durationMs = 5500) {
+  function showToast(html, variant = "flag", durationMs = 5500, accentColor = null) {
     if (toastTimer) clearTimeout(toastTimer);
     if (variant === "ok") {
       toast.className = "fs-toast-ok";
+      toast.style.removeProperty("--fs-toast-accent");
     } else if (variant === "info") {
       toast.className = "fs-toast-info";
+      toast.style.removeProperty("--fs-toast-accent");
     } else {
       toast.className = "";
+      if (accentColor) {
+        toast.style.setProperty("--fs-toast-accent", accentColor);
+      } else {
+        toast.style.removeProperty("--fs-toast-accent");
+      }
     }
     toast.innerHTML = html;
     toast.style.display = "block";
@@ -210,6 +287,7 @@
     el.classList.remove("fs-marked-manipulative");
     el.classList.remove("fs-marked-image");
     el.classList.remove("fs-hidden-el");
+    clearPaletteFromElement(el);
     if (info?.hiddenTarget) {
       info.hiddenTarget.classList.remove("fs-hidden-el");
       info.hiddenTarget = null;
@@ -240,6 +318,8 @@
     if (!settings.enabled) return;
     if (info.isImage && !settings.ocrEnabled && !info.manualTrigger) return;
 
+    const palette = getConfidencePalette(info.result.probabilidade_manipulacao);
+
     if (shouldHideElement(el, info)) {
       if (settings.hideMode === "complete") {
         const target = findCompleteHideTarget(el);
@@ -258,6 +338,9 @@
         const placeholder = document.createElement("div");
         placeholder.className = "fs-compact-placeholder";
         placeholder.dataset.fsPlaceholder = "1";
+        placeholder.style.setProperty("--fs-accent", palette.accent);
+        placeholder.style.setProperty("--fs-placeholder-bg", palette.placeholderBg);
+        placeholder.style.setProperty("--fs-placeholder-border", palette.placeholderBorder);
 
         const textSpan = document.createElement("span");
         textSpan.className = "fs-cp-text";
@@ -284,6 +367,7 @@
       return;
     }
 
+    applyPaletteToElement(el, palette);
     el.classList.add(info.isImage ? "fs-marked-image" : "fs-marked-manipulative");
     bindHoverOnce(el);
   }
@@ -352,6 +436,9 @@
     activeHoverTarget = el;
     const { result, userMarked, isImage } = info;
     const pct = Math.round((result.probabilidade_manipulacao || 0) * 100);
+    const palette = getConfidencePalette(result.probabilidade_manipulacao);
+    tooltip.style.setProperty("--fs-tt-border", palette.ttBorder);
+    tooltip.style.setProperty("--fs-tt-title", palette.ttTitle);
     tooltip.querySelector(".fs-tt-title").textContent = result.nudge?.titulo || result.tatica;
 
     if (userMarked) {
@@ -733,11 +820,13 @@
           userRevealed.add(anchorEl);
           applyAnalysisToElement(anchorEl, text, r);
         }
+        const palette = getConfidencePalette(r.probabilidade_manipulacao);
         showToast(
           `<strong>${escapeHtml(r.nudge?.titulo || r.tatica)}</strong> (${Math.round(r.probabilidade_manipulacao * 100)}% · ${Math.round(r.latencia_ms)} ms)` +
             `<span class="fs-toast-sub">${escapeHtml(r.nudge?.explicacao || "")}</span>`,
           "flag",
-          6500
+          6500,
+          palette.accent
         );
       } else {
         renderLegitimateToastWithFlagOption(
@@ -790,12 +879,14 @@
           userRevealed.add(matchedImg);
           applyAnalysisToElement(matchedImg, r.ocr_text, r, { isImage: true, manualTrigger: true });
         }
+        const palette = getConfidencePalette(r.probabilidade_manipulacao);
         showToast(
           `<strong>${escapeHtml(r.nudge?.titulo || r.tatica)}</strong> (${Math.round(r.probabilidade_manipulacao * 100)}% · OCR ${Math.round(r.ocr_ms || 0)}ms + IA ${Math.round(r.latencia_ms || 0)}ms)` +
             `<span class="fs-toast-sub">"${escapeHtml(excerpt)}"</span>` +
             `<span class="fs-toast-sub">${escapeHtml(r.nudge?.explicacao || "")}</span>`,
           "flag",
-          8000
+          8000,
+          palette.accent
         );
       } else {
         renderLegitimateToastWithFlagOption(

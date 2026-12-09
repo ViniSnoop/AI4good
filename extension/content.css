@@ -1,7 +1,7 @@
-/* Estilo minimalista do FiltroSoberano: apenas fundo vermelho clarinho sem deslocar o layout */
+/* Estilo minimalista do FiltroSoberano: escala suave de cor por certeza (amarelo <90%, laranja 90-95%, vermelho 95-100%) sem deslocar o layout */
 
 .fs-marked-manipulative {
-  background-color: rgba(239, 68, 68, 0.16) !important;
+  background-color: var(--fs-bg, rgba(239, 68, 68, 0.16)) !important;
   border-radius: 4px !important;
   box-decoration-break: clone !important;
   -webkit-box-decoration-break: clone !important;
@@ -9,20 +9,19 @@
 }
 
 .fs-marked-manipulative:hover {
-  background-color: rgba(239, 68, 68, 0.25) !important;
+  background-color: var(--fs-bg-hover, rgba(239, 68, 68, 0.25)) !important;
 }
 
 /* Marcação minimalista em imagens com texto manipulativo (sem deslocar layout) */
 .fs-marked-image {
-  outline: 3px solid rgba(239, 68, 68, 0.65) !important;
+  outline: 3px solid var(--fs-outline, rgba(239, 68, 68, 0.72)) !important;
   outline-offset: -3px !important;
   border-radius: 6px !important;
-  filter: sepia(0.14) saturate(1.18) hue-rotate(-14deg) !important;
-  transition: outline-color 0.2s ease, filter 0.2s ease !important;
+  transition: outline-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 
 .fs-marked-image:hover {
-  outline-color: rgba(220, 38, 38, 0.9) !important;
+  outline-color: var(--fs-outline-hover, rgba(220, 38, 38, 0.92)) !important;
 }
 
 #fs-hover-tooltip .fs-tt-ocr-excerpt {
@@ -31,7 +30,7 @@
   padding: 5px 7px;
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.06);
-  border-left: 2px solid rgba(248, 113, 113, 0.6);
+  border-left: 2px solid var(--fs-tt-border, rgba(248, 113, 113, 0.6));
   color: #d4d4d8;
   font-size: 11px;
   font-style: italic;
@@ -51,7 +50,7 @@
   border-radius: 8px;
   background: #18181b;
   color: #f4f4f5;
-  border: 1px solid rgba(248, 113, 113, 0.45);
+  border: 1px solid var(--fs-tt-border, rgba(248, 113, 113, 0.45));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 12.5px;
@@ -76,7 +75,7 @@
   gap: 8px;
   margin-bottom: 5px;
   font-weight: 600;
-  color: #fca5a5;
+  color: var(--fs-tt-title, #fca5a5);
   font-size: 12.5px;
 }
 
@@ -140,8 +139,9 @@
   padding: 6px 10px !important;
   margin: 2px 0 !important;
   border-radius: 6px !important;
-  background: rgba(24, 24, 27, 0.05) !important;
-  border: 1px solid rgba(239, 68, 68, 0.25) !important;
+  background: var(--fs-placeholder-bg, rgba(24, 24, 27, 0.05)) !important;
+  border: 1px solid var(--fs-placeholder-border, rgba(239, 68, 68, 0.35)) !important;
+  border-left: 3px solid var(--fs-accent, #ef4444) !important;
   color: #52525b !important;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   font-size: 12px !important;
@@ -185,7 +185,7 @@
   border-radius: 8px;
   background: #18181b;
   color: #f4f4f5;
-  border-left: 4px solid #ef4444;
+  border-left: 4px solid var(--fs-toast-accent, #ef4444);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   font-size: 12.5px;

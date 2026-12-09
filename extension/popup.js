@@ -42,6 +42,49 @@ let latestEngine = null;
 let settingsInitialized = false;
 let sliderSaveTimer = null;
 
+function lerp(a, b, t) {
+  return a + (b - a) * Math.max(0, Math.min(1, t));
+}
+
+function getConfidenceStyle(prob) {
+  const rawPct = Math.max(0, Math.min(100, (Number(prob) || 0) * 100));
+  const pct = Math.round(rawPct);
+
+  let r, g, b, bgAlpha, dot, textColor;
+  if (pct < 90) {
+    const t = (rawPct - 69) / (90 - 69);
+    r = Math.round(lerp(250, 245, t));
+    g = Math.round(lerp(204, 158, t));
+    b = Math.round(lerp(21, 11, t));
+    bgAlpha = lerp(0.18, 0.28, t);
+    dot = "🟡";
+    textColor = "#ca8a04";
+  } else if (pct < 95) {
+    const t = (rawPct - 90) / (95 - 90);
+    r = Math.round(lerp(251, 234, t));
+    g = Math.round(lerp(146, 88, t));
+    b = Math.round(lerp(60, 12, t));
+    bgAlpha = lerp(0.18, 0.27, t);
+    dot = "🟠";
+    textColor = "#ea580c";
+  } else {
+    const t = (rawPct - 95) / (100 - 95);
+    r = Math.round(lerp(248, 220, t));
+    g = Math.round(lerp(113, 38, t));
+    b = Math.round(lerp(113, 38, t));
+    bgAlpha = lerp(0.18, 0.28, t);
+    dot = "🔴";
+    textColor = "#dc2626";
+  }
+
+  return {
+    bg: `rgba(${r}, ${g}, ${b}, ${bgAlpha.toFixed(3)})`,
+    border: `rgb(${r}, ${g}, ${b})`,
+    textColor,
+    dot,
+  };
+}
+
 function getSelectedHideMode() {
   const checked = hideModeRadios.find((r) => r.checked);
   return checked ? checked.value : "compact";
@@ -49,7 +92,9 @@ function getSelectedHideMode() {
 
 function syncHideControlsVisibility() {
   hideConfig.classList.toggle("open", toggleHide.checked);
-  hideThresholdLabel.textContent = `${rangeHideThreshold.value}%`;
+  const val = Number(rangeHideThreshold.value) || 90;
+  hideThresholdLabel.textContent = `${val}%`;
+  hideThresholdLabel.style.color = getConfidenceStyle(val / 100).textColor;
 }
 
 function buildFeedbackExportPayload() {
@@ -212,7 +257,9 @@ toggleHide.addEventListener("change", saveSettings);
 hideModeRadios.forEach((r) => r.addEventListener("change", saveSettings));
 
 rangeHideThreshold.addEventListener("input", () => {
-  hideThresholdLabel.textContent = `${rangeHideThreshold.value}%`;
+  const val = Number(rangeHideThreshold.value) || 90;
+  hideThresholdLabel.textContent = `${val}%`;
+  hideThresholdLabel.style.color = getConfidenceStyle(val / 100).textColor;
   if (sliderSaveTimer) clearTimeout(sliderSaveTimer);
   sliderSaveTimer = setTimeout(saveSettings, 120);
 });
@@ -294,12 +341,17 @@ async function runQuickTest() {
       `;
 
       if (r.exibir_nudge) {
+        const st = getConfidenceStyle(r.probabilidade_manipulacao);
+        quickResult.style.setProperty("--qr-bg", st.bg);
+        quickResult.style.setProperty("--qr-border", st.border);
         quickResult.className = "flagged";
         quickResult.innerHTML =
-          `<strong>🔴 ${r.nudge?.titulo || r.tatica}</strong> (${Math.round(r.probabilidade_manipulacao * 100)}% · ${r.latencia_ms} ms)<br/>` +
+          `<strong>${st.dot} ${r.nudge?.titulo || r.tatica}</strong> (${Math.round(r.probabilidade_manipulacao * 100)}% · ${r.latencia_ms} ms)<br/>` +
           `<span>${r.nudge?.explicacao || ""}</span>` +
           breakdownHtml;
       } else {
+        quickResult.style.removeProperty("--qr-bg");
+        quickResult.style.removeProperty("--qr-border");
         quickResult.className = "clean";
         quickResult.innerHTML =
           `<strong>🟢 Legítimo (Não marcado)</strong> · ${r.latencia_ms} ms<br/>` +
@@ -308,10 +360,14 @@ async function runQuickTest() {
       }
       await refreshStatus();
     } else {
+      quickResult.style.removeProperty("--qr-bg");
+      quickResult.style.removeProperty("--qr-border");
       quickResult.className = "flagged";
       quickResult.textContent = "Erro: " + (resp?.error || "aguarde o carregamento inicial do modelo ONNX.");
     }
   } catch (err) {
+    quickResult.style.removeProperty("--qr-bg");
+    quickResult.style.removeProperty("--qr-border");
     quickResult.className = "flagged";
     quickResult.textContent = "Falha ao comunicar com o motor local: " + String(err?.message || err);
   } finally {
