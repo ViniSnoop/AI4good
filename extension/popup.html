@@ -354,6 +354,12 @@
       grid-template-columns: 1fr 1fr;
       gap: 2px 8px;
     }
+    .qr-personal {
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: #1d4ed8;
+      font-weight: 500;
+    }
     .footer-hint {
       font-size: 10.5px;
       color: #71717a;
@@ -394,6 +400,13 @@
         <span class="label-sub">PP-OCRv6 local em baixa prioridade (memes/prints)</span>
       </div>
       <input type="checkbox" id="toggle-ocr" checked />
+    </div>
+    <div class="row">
+      <div>
+        <strong>Aprender com minhas correções</strong>
+        <span id="personal-sub" class="label-sub">Ajusta sensibilidade localmente (&lt;2 ms)</span>
+      </div>
+      <input type="checkbox" id="toggle-personal" checked />
     </div>
     <div class="row">
       <div>

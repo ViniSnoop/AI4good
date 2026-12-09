@@ -122,6 +122,7 @@
     </div>
     <div class="fs-tt-desc"></div>
     <div class="fs-tt-ocr-excerpt"></div>
+    <div class="fs-tt-personal"></div>
     <div class="fs-tt-actions">
       <button type="button" class="fs-btn-rehide">Ocultar novamente</button>
       <button type="button" class="fs-btn-dismiss">Não é manipulação (remover marcação)</button>
@@ -460,6 +461,15 @@
     } else {
       ocrExcerptEl.textContent = "";
       ocrExcerptEl.classList.remove("fs-show");
+    }
+
+    const personalEl = tooltip.querySelector(".fs-tt-personal");
+    if (!userMarked && result.personal_adaptation?.applied && result.personal_adaptation?.reason) {
+      personalEl.textContent = `✦ ${result.personal_adaptation.reason}`;
+      personalEl.classList.add("fs-show");
+    } else {
+      personalEl.textContent = "";
+      personalEl.classList.remove("fs-show");
     }
 
     const btnDismiss = tooltip.querySelector(".fs-btn-dismiss");

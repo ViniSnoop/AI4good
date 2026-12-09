@@ -7,6 +7,7 @@
 import * as ort from "./vendor/ort.all.min.mjs";
 import { LayaBPETokenizer } from "./laya_tokenizer.js";
 import { LocalOCREngine } from "./ocr_engine.js";
+import { PersonalAdapter } from "./personal_adapter.js";
 
 let engineState = {
   status: "idle", // idle | loading | ready | error
@@ -22,10 +23,26 @@ let cfg = null;
 let initPromise = null;
 
 const ocrEngine = new LocalOCREngine(ort);
+const personalAdapter = new PersonalAdapter();
 
 // Cache em memória das postagens e imagens já analisadas na sessão
 const resultCache = new Map();
 const imageResultCache = new Map();
+
+function syncPersonalProfile(enabled, feedbackLog) {
+  personalAdapter.setEnabled(enabled !== false);
+  personalAdapter.updateFeedbackLog(feedbackLog || []);
+  resultCache.clear();
+  imageResultCache.clear();
+}
+
+function getPublicEngineState() {
+  return {
+    ...engineState,
+    ocrStatus: ocrEngine.status,
+    personal: personalAdapter.getSummary(),
+  };
+}
 
 // Fila de 2 prioridades: textos (alta) sempre têm prioridade sobre OCR automático de imagens (baixa)
 const highPriorityQueue = [];
@@ -205,19 +222,8 @@ async function runSingleInference(rawText) {
   const out = await session.run(feeds);
   const rawLogits = Array.from(out.logits.data).slice(0, cfg.classes.length);
 
-  const scaled = rawLogits.map((z, i) => z / cfg.temperature_choice_4 + (cfg.class_bias[i] || 0.0));
-  const maxLogit = Math.max(...scaled);
-  const exps = scaled.map((s) => Math.exp(s - maxLogit));
-  const sumExp = exps.reduce((a, b) => a + b, 0);
-  const probs = exps.map((e) => e / sumExp);
-
-  const pLegit = probs[3];
-  const pManip = 1.0 - pLegit;
-  const bestManipIdx = [0, 1, 2].reduce((best, idx) => (probs[idx] > probs[best] ? idx : best), 0);
-  const bestManipProb = probs[bestManipIdx];
-
-  const ativar = pManip >= cfg.thresh_manip && bestManipProb >= cfg.thresh_top;
-  const taticaFinal = ativar ? cfg.classes[bestManipIdx] : "legitimo";
+  const { probs, decision, adaptation } = personalAdapter.apply(clean, rawLogits, cfg);
+  const { ativar, tatica: taticaFinal, pManip, pLegit, bestManipProb } = decision;
   const latMs = Number((performance.now() - t0).toFixed(1));
 
   const probsMap = {};
@@ -235,6 +241,7 @@ async function runSingleInference(rawText) {
     latencia_ms: latMs,
     backend: engineState.backend,
     from_cache: false,
+    personal_adaptation: adaptation,
   };
 
   if (resultCache.size >= 1500) {
@@ -328,40 +335,49 @@ function enqueueImageInference(imageUrl, priority = "low") {
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || msg.target !== "offscreen") return false;
 
+  if (msg.type === "OFFSCREEN_SYNC_PERSONAL") {
+    syncPersonalProfile(msg.enabled, msg.feedbackLog);
+    sendResponse({ ok: true, personal: personalAdapter.getSummary() });
+    return false;
+  }
+
   if (msg.type === "OFFSCREEN_STATUS") {
-    sendResponse({ ok: true, state: { ...engineState, ocrStatus: ocrEngine.status } });
+    sendResponse({ ok: true, state: getPublicEngineState() });
     return false;
   }
 
   if (msg.type === "OFFSCREEN_WARMUP") {
     initEngine()
-      .then(() => sendResponse({ ok: true, state: { ...engineState, ocrStatus: ocrEngine.status } }))
+      .then(() => sendResponse({ ok: true, state: getPublicEngineState() }))
       .catch((err) =>
-        sendResponse({ ok: false, error: String(err?.message || err), state: { ...engineState, ocrStatus: ocrEngine.status } })
+        sendResponse({ ok: false, error: String(err?.message || err), state: getPublicEngineState() })
       );
     return true;
   }
 
   if (msg.type === "OFFSCREEN_ANALYZE") {
     enqueueInference(msg.text)
-      .then((result) => sendResponse({ ok: true, result, state: { ...engineState, ocrStatus: ocrEngine.status } }))
+      .then((result) => sendResponse({ ok: true, result, state: getPublicEngineState() }))
       .catch((err) =>
-        sendResponse({ ok: false, error: String(err?.message || err), state: { ...engineState, ocrStatus: ocrEngine.status } })
+        sendResponse({ ok: false, error: String(err?.message || err), state: getPublicEngineState() })
       );
     return true;
   }
 
   if (msg.type === "OFFSCREEN_ANALYZE_IMAGE") {
     enqueueImageInference(msg.imageUrl, msg.priority || "low")
-      .then((result) => sendResponse({ ok: true, result, state: { ...engineState, ocrStatus: ocrEngine.status } }))
+      .then((result) => sendResponse({ ok: true, result, state: getPublicEngineState() }))
       .catch((err) =>
-        sendResponse({ ok: false, error: String(err?.message || err), state: { ...engineState, ocrStatus: ocrEngine.status } })
+        sendResponse({ ok: false, error: String(err?.message || err), state: getPublicEngineState() })
       );
     return true;
   }
 
   return false;
 });
+
+// Solicita sincronização inicial do perfil pessoal ao service worker (MV3-safe)
+chrome.runtime.sendMessage({ type: "REQUEST_PERSONAL_SYNC" }).catch(() => {});
 
 // Pré-carrega automaticamente apenas o classificador de texto (OCR é carregado sob demanda)
 initEngine().catch((e) => console.error("[FiltroSoberano] Falha ao iniciar motor:", e));

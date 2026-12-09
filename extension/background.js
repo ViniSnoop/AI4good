@@ -7,6 +7,7 @@ const DEFAULT_SETTINGS = {
   enabled: true,
   autoScan: true,
   ocrEnabled: true,
+  personalLearning: true,
   hideHighConfidence: false,
   hideThreshold: 90,
   hideMode: "compact", // "compact" (aviso compacto) | "complete" (sem placeholder)
@@ -215,12 +216,47 @@ async function sendToOffscreen(payload) {
   throw lastErr || new Error("Documento offscreen ainda inicializando.");
 }
 
+async function pushPersonalSyncToOffscreen() {
+  try {
+    const data = await chrome.storage.local.get(["settings", "stats"]);
+    const settings = { ...DEFAULT_SETTINGS, ...(data.settings || {}) };
+    const stats = { ...DEFAULT_STATS, ...(data.stats || {}) };
+    await chrome.runtime.sendMessage({
+      target: "offscreen",
+      type: "OFFSCREEN_SYNC_PERSONAL",
+      enabled: settings.personalLearning !== false,
+      feedbackLog: stats.feedbackLog || [],
+    });
+  } catch {
+    // Documento offscreen pode ainda não existir; ele solicitará sync ao nascer.
+  }
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  const settingsChanged =
+    changes.settings &&
+    changes.settings.oldValue?.personalLearning !== changes.settings.newValue?.personalLearning;
+  const feedbackChanged =
+    changes.stats &&
+    JSON.stringify(changes.stats.oldValue?.feedbackLog || []) !==
+      JSON.stringify(changes.stats.newValue?.feedbackLog || []);
+  if (settingsChanged || feedbackChanged) {
+    pushPersonalSyncToOffscreen();
+  }
+});
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (!msg || msg.target === "offscreen") return false;
 
   if (msg.type === "KEEPALIVE_PING") {
     sendResponse({ ok: true });
     return false;
+  }
+
+  if (msg.type === "REQUEST_PERSONAL_SYNC") {
+    pushPersonalSyncToOffscreen().then(() => sendResponse({ ok: true }));
+    return true;
   }
 
   if (msg.type === "ANALYZE_POST") {

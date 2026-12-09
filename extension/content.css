@@ -41,6 +41,18 @@
   display: block;
 }
 
+#fs-hover-tooltip .fs-tt-personal {
+  display: none;
+  margin-bottom: 7px;
+  font-size: 11px;
+  color: #93c5fd;
+  line-height: 1.3;
+}
+
+#fs-hover-tooltip .fs-tt-personal.fs-show {
+  display: block;
+}
+
 /* Tooltip flutuante único exibido apenas ao passar o mouse no trecho marcado */
 #fs-hover-tooltip {
   position: fixed;

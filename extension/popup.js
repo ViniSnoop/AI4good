@@ -2,6 +2,8 @@ const badge = document.getElementById("engine-badge");
 const toggleEnabled = document.getElementById("toggle-enabled");
 const toggleAutoscan = document.getElementById("toggle-autoscan");
 const toggleOcr = document.getElementById("toggle-ocr");
+const togglePersonal = document.getElementById("toggle-personal");
+const personalSub = document.getElementById("personal-sub");
 const toggleHide = document.getElementById("toggle-hide");
 const hideConfig = document.getElementById("hide-config");
 const rangeHideThreshold = document.getElementById("range-hide-threshold");
@@ -205,6 +207,7 @@ async function refreshStatus() {
       toggleEnabled.checked = Boolean(resp.settings?.enabled ?? true);
       toggleAutoscan.checked = Boolean(resp.settings?.autoScan ?? true);
       toggleOcr.checked = Boolean(resp.settings?.ocrEnabled ?? true);
+      togglePersonal.checked = Boolean(resp.settings?.personalLearning ?? true);
       toggleHide.checked = Boolean(resp.settings?.hideHighConfidence ?? false);
       rangeHideThreshold.value = String(resp.settings?.hideThreshold ?? 90);
       const mode = resp.settings?.hideMode || "compact";
@@ -212,6 +215,16 @@ async function refreshStatus() {
         r.checked = r.value === mode;
       });
       syncHideControlsVisibility();
+    }
+
+    const fbCount = (resp.stats?.feedbackLog || []).length;
+    if (togglePersonal.checked) {
+      personalSub.textContent =
+        fbCount > 0
+          ? `Perfil pessoal ativo (${fbCount} correç${fbCount === 1 ? "ão" : "ões"} · <2 ms)`
+          : "Ajusta sensibilidade localmente ao marcar/desmarcar";
+    } else {
+      personalSub.textContent = "Desativado (usando apenas o modelo global)";
     }
 
     statAnalyzed.textContent = String(resp.stats?.totalAnalyzed || 0);
@@ -243,6 +256,7 @@ async function saveSettings() {
       enabled: toggleEnabled.checked,
       autoScan: toggleAutoscan.checked,
       ocrEnabled: toggleOcr.checked,
+      personalLearning: togglePersonal.checked,
       hideHighConfidence: toggleHide.checked,
       hideThreshold: Number(rangeHideThreshold.value) || 90,
       hideMode: getSelectedHideMode(),
@@ -253,6 +267,7 @@ async function saveSettings() {
 toggleEnabled.addEventListener("change", saveSettings);
 toggleAutoscan.addEventListener("change", saveSettings);
 toggleOcr.addEventListener("change", saveSettings);
+togglePersonal.addEventListener("change", saveSettings);
 toggleHide.addEventListener("change", saveSettings);
 hideModeRadios.forEach((r) => r.addEventListener("change", saveSettings));
 
@@ -340,6 +355,11 @@ async function runQuickTest() {
         </div>
       `;
 
+      const personalHtml =
+        r.personal_adaptation?.applied && r.personal_adaptation?.reason
+          ? `<div class="qr-personal">✦ ${r.personal_adaptation.reason}</div>`
+          : "";
+
       if (r.exibir_nudge) {
         const st = getConfidenceStyle(r.probabilidade_manipulacao);
         quickResult.style.setProperty("--qr-bg", st.bg);
@@ -348,6 +368,7 @@ async function runQuickTest() {
         quickResult.innerHTML =
           `<strong>${st.dot} ${r.nudge?.titulo || r.tatica}</strong> (${Math.round(r.probabilidade_manipulacao * 100)}% · ${r.latencia_ms} ms)<br/>` +
           `<span>${r.nudge?.explicacao || ""}</span>` +
+          personalHtml +
           breakdownHtml;
       } else {
         quickResult.style.removeProperty("--qr-bg");
@@ -356,6 +377,7 @@ async function runQuickTest() {
         quickResult.innerHTML =
           `<strong>🟢 Legítimo (Não marcado)</strong> · ${r.latencia_ms} ms<br/>` +
           `<span>Abaixo do limiar calibrado de intervenção (${Math.round((r.probabilidade_manipulacao || 0) * 100)}% manip.).</span>` +
+          personalHtml +
           breakdownHtml;
       }
       await refreshStatus();
